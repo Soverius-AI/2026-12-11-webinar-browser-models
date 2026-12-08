@@ -1,6 +1,12 @@
 import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';
-import type { ChatMessage, FormState, RegistrationFields } from './types';
+import type {
+  ChatMessage,
+  FieldName,
+  FormState,
+  FormUpdateTool,
+  RegistrationFields,
+} from './types';
 
 export interface HikeModelOptions {
   readState(): FormState;
@@ -9,7 +15,28 @@ export interface HikeModelOptions {
   ): FormState | { error: string };
 }
 
-const instructions = `You are the guided hike assistant. Your replies should be short. Discuss the hikes freely.
+const editableFields = {
+  givenName: { type: 'string' },
+  surname: { type: 'string' },
+  birthDate: { type: 'string', description: 'Birth date in YYYY-MM-DD format' },
+  hikeDate: { type: 'string', description: 'Hike date in YYYY-MM-DD format' },
+  route: { type: 'string', enum: ['valley', 'summit'] },
+  phone: { type: 'string', description: 'Emergency phone' },
+  guardianName: { type: 'string' },
+  guardianEmail: { type: 'string' },
+};
+
+function validDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000-'))
+    return false;
+  const date = new Date(value);
+  return (
+    !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value
+  );
+}
+
+const instructions = `You are the guided hike assistant. Your replies should be short. Your main task is to fill out a form for booking hikes. Discuss the hikes freely until the user says they want to book. Questions, preferences, and tentative interest are not a booking. Do not request form details before that.
+When the user gives registration details, call update_hike.
 The Scenic valley walk is an easy trail with meadow and mountain views. The Summit ascent is more demanding. For this demo, summit hikers must be 18 on the hike date and provide proof of mountain skills training. Minors on the valley walk need guardian approval. Do not invent route details.`;
 
 type ModelMessages = Parameters<BrowserModelsAgent['setMessages']>[0];
@@ -46,8 +73,73 @@ export function message<Role extends 'system' | 'assistant' | 'user', Content>(
   return { id: crypto.randomUUID(), role, content };
 }
 
-export function createHikeModel({ readState }: HikeModelOptions) {
+export function createHikeModel({
+  readState,
+  applyFormUpdate,
+}: HikeModelOptions) {
   let chatAgent: BrowserModelsAgent | undefined;
+
+  const updateTool: FormUpdateTool = {
+    name: 'update_hike',
+    description:
+      'Update explicitly supplied registration fields and return missing fields and validation errors.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      properties: editableFields,
+    },
+    async execute(args, signal) {
+      signal?.throwIfAborted();
+      const values: Partial<RegistrationFields> = {};
+      for (const [key, value] of Object.entries(args ?? {})) {
+        if (
+          !Object.hasOwn(editableFields, key) ||
+          typeof value !== 'string' ||
+          value.length > 200
+        ) {
+          return { error: 'Invalid registration field.' };
+        }
+        if ((key === 'birthDate' || key === 'hikeDate') && !validDate(value)) {
+          return { error: 'Use a valid YYYY-MM-DD date.' };
+        }
+        if (key === 'route' && !editableFields.route.enum.includes(value)) {
+          return { error: 'Choose valley or summit.' };
+        }
+        values[key as FieldName] = value.trim();
+      }
+      return applyFormUpdate(values);
+    },
+  };
+
+  function registerTools(signal: AbortSignal) {
+    const context = navigator.modelContext ?? document.modelContext;
+    if (!context?.registerTool) return;
+    try {
+      const registration = context.registerTool(
+        {
+          name: updateTool.name,
+          description: updateTool.description,
+          inputSchema: updateTool.parameters,
+          async execute(args) {
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify(await updateTool.execute(args, signal)),
+                },
+              ],
+            };
+          },
+        },
+        { signal: signal },
+      );
+      Promise.resolve(registration).catch((error) => {
+        if (!signal.aborted) console.warn('WebMCP registration failed', error);
+      });
+    } catch (error) {
+      console.warn('WebMCP registration failed', error);
+    }
+  }
 
   async function prepare(current: BrowserModelsAgent, signal: AbortSignal) {
     const result = await current.prepare({
@@ -60,7 +152,9 @@ export function createHikeModel({ readState }: HikeModelOptions) {
   function prepareChat(signal: AbortSignal) {
     chatAgent ??= new BrowserModelsAgent({
       runtimes: [promptApiRuntime()],
+      localTools: [updateTool],
       compaction: false,
+      maxSteps: 4,
     });
     return prepare(chatAgent, signal);
   }
@@ -86,5 +180,5 @@ export function createHikeModel({ readState }: HikeModelOptions) {
     await chatAgent?.unload();
   }
 
-  return { prepareChat, reply, unload };
+  return { registerTools, prepareChat, reply, unload };
 }

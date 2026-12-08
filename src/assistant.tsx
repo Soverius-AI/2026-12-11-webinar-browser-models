@@ -38,6 +38,7 @@ export function HikeAssistant({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
+    model.registerTools(controller.signal);
     return () => {
       controller.abort();
       void model.unload().catch(() => {});
