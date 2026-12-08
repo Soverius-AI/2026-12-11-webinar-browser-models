@@ -1,9 +1,10 @@
-import type { FormEvent } from 'react';
-import type { ChatMessage, Route } from './types';
+import type { ChangeEvent, FormEvent } from 'react';
+import type { ChatMessage, PassportPreview, Route } from './types';
 import { useEffect, useRef, useState } from 'react';
 import { createHikeModel, message } from './hikeModel';
 import type { HikeModelOptions } from './hikeModel';
 import { Conversation } from './components/Conversation';
+import { PassportOptions } from './components/PassportOptions';
 import { RouteSuggestions } from './components/RouteSuggestions';
 
 const greeting = `Hi! I'm your hike assistant. I can explain the routes, help you compare them, and fill in the registration when you’re ready to book. What would you like to know?`;
@@ -11,6 +12,7 @@ const greeting = `Hi! I'm your hike assistant. I can explain the routes, help yo
 interface HikeAssistantProps extends HikeModelOptions {
   showRouteSuggestions: boolean;
   chooseRoute(route: Route): void;
+  loadSamplePassport(): void;
 }
 
 function errorMessage(error: unknown) {
@@ -22,6 +24,7 @@ export function HikeAssistant({
   applyFormUpdate,
   showRouteSuggestions,
   chooseRoute,
+  loadSamplePassport,
 }: HikeAssistantProps) {
   const [model] = useState(() =>
     createHikeModel({ readState, applyFormUpdate }),
@@ -33,6 +36,10 @@ export function HikeAssistant({
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  const [passportImage, setPassportImage] = useState<File | null>(null);
+  const passportInput = useRef<HTMLInputElement | null>(null);
+  const [passportPreview, setPassportPreview] =
+    useState<PassportPreview | null>(null);
   const log = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -48,6 +55,68 @@ export function HikeAssistant({
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages]);
+
+  useEffect(() => {
+    if (!passportPreview?.url.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(passportPreview.url);
+  }, [passportPreview]);
+
+  function showSamplePassport() {
+    setPassportImage(null);
+    if (passportInput.current) passportInput.current.value = '';
+    setPassportPreview({
+      url: '/sample-passport.png',
+      label: 'Sample passport',
+    });
+    setStatus('');
+    loadSamplePassport();
+  }
+
+  function selectPassport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setPassportImage(file);
+    setPassportPreview(
+      file && {
+        url: URL.createObjectURL(file),
+        label: 'Uploaded passport photo',
+      },
+    );
+    setStatus('');
+  }
+
+  async function readPassport() {
+    if (!passportImage || busy) return;
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(passportImage.type) ||
+      passportImage.size > 10 * 1024 * 1024
+    ) {
+      setStatus('Choose a JPEG, PNG, or WebP image under 10 MB.');
+      return;
+    }
+
+    setBusy(true);
+    setStatus('Preparing passport reading on this device…');
+    try {
+      const count = await model.readPassport(
+        passportImage,
+        lifetime.current.signal,
+        () => {
+          setStatus('Reading your passport image…');
+        },
+      );
+      setPassportImage(null);
+      if (passportInput.current) passportInput.current.value = '';
+      setStatus(
+        count === 3
+          ? 'Passport details filled in. Please check them before continuing.'
+          : 'I filled in what I could read. Please check the details and enter any missing fields.',
+      );
+    } catch (error) {
+      setStatus(`Could not read the passport. ${errorMessage(error)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function activate() {
     setBusy(true);
@@ -137,6 +206,15 @@ export function HikeAssistant({
           Start text chat
         </button>
       )}
+      <PassportOptions
+        busy={busy}
+        passportInput={passportInput}
+        passportImage={passportImage}
+        passportPreview={passportPreview}
+        showSamplePassport={showSamplePassport}
+        selectPassport={selectPassport}
+        readPassport={readPassport}
+      />
     </section>
   );
 }

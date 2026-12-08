@@ -9,6 +9,11 @@ import { useForm } from 'react-hook-form';
 import { HikeAssistant } from './assistant';
 import { RegistrationForm } from './components/RegistrationForm';
 
+const samplePassport = {
+  givenName: 'Alex',
+  surname: 'Berger',
+  birthDate: '2009-06-15',
+};
 const sampleCertificate = {
   holder: 'Alex Berger',
   course: 'Mountain Skills Fundamentals',
@@ -205,6 +210,7 @@ export function App() {
           applyFormUpdate={applyFormUpdate}
           showRouteSuggestions={!form.route}
           chooseRoute={(route) => update({ route })}
+          loadSamplePassport={() => update(samplePassport, { highlight: true })}
         />
         <RegistrationForm
           route={form.route}
