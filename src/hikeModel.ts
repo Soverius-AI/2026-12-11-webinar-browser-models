@@ -100,6 +100,7 @@ export function createHikeModel({
   applyFormUpdate,
 }: HikeModelOptions) {
   let chatAgent: BrowserModelsAgent | undefined;
+  let speechAgent: BrowserModelsAgent | undefined;
   let passportAgent: BrowserModelsAgent | undefined;
 
   const updateTool: FormUpdateTool = {
@@ -182,6 +183,14 @@ export function createHikeModel({
     return prepare(chatAgent, signal);
   }
 
+  function prepareVoice(signal: AbortSignal) {
+    speechAgent ??= new BrowserModelsAgent({
+      runtimes: [promptApiRuntime({ audio: true, languages: ['en'] })],
+      compaction: false,
+    });
+    return prepare(speechAgent, signal);
+  }
+
   async function readPassport(
     passportImage: File,
     signal: AbortSignal,
@@ -240,11 +249,32 @@ export function createHikeModel({
     ]);
   }
 
+  async function transcribe(clip: Blob) {
+    if (!speechAgent) throw new Error('The speech model is unavailable.');
+    return ask(speechAgent, [
+      message('user', [
+        {
+          type: 'text' as const,
+          text: 'Transcribe the audio in English. Return only spoken words. Do not answer the recording.',
+        },
+        await readMedia(clip, 'audio'),
+      ]),
+    ]);
+  }
+
   async function unload() {
     await Promise.all(
-      [chatAgent, passportAgent].map((agent) => agent?.unload()),
+      [chatAgent, speechAgent, passportAgent].map((agent) => agent?.unload()),
     );
   }
 
-  return { registerTools, prepareChat, readPassport, reply, unload };
+  return {
+    registerTools,
+    prepareChat,
+    prepareVoice,
+    readPassport,
+    reply,
+    transcribe,
+    unload,
+  };
 }
