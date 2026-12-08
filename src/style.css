@@ -1,0 +1,466 @@
+:root {
+  color-scheme: light;
+  font-family: 'Avenir Next', Avenir, system-ui, sans-serif;
+  color: #23332d;
+  background: #f4f2eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: clamp(14px, 4vw, 48px);
+}
+main {
+  max-width: 1080px;
+  margin: auto;
+}
+
+.hero {
+  padding: clamp(24px, 4vw, 46px);
+  margin-bottom: 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 92% 10%, #496c50, transparent 62%), #193a30;
+  color: #fcf8ed;
+}
+
+.hero p {
+  margin: 0 0 8px;
+  color: #d3e2be;
+  font-size: 0.79rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+h1 {
+  margin: 0;
+  font:
+    400 clamp(2.3rem, 6vw, 4rem)/1.02 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+}
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.card {
+  padding: clamp(17px, 2.8vw, 30px);
+  border: 1px solid #e1ded1;
+  border-radius: 20px;
+  background: #fffefa;
+  box-shadow: 0 8px 26px #252f2410;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 15px;
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+.divider {
+  border-top: 1px solid #ebe8de;
+  margin: 20px 0;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+input,
+select,
+button {
+  font: inherit;
+  border-radius: 9px;
+  min-height: 41px;
+}
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #d5dacd;
+  background: #fdfcf8;
+  color: inherit;
+  font-weight: 500;
+}
+:focus-visible {
+  outline: 2px solid #538467;
+  outline-offset: 3px;
+}
+
+button {
+  padding: 8px 13px;
+  border: 1px solid #d9e3d4;
+  background: #edf3e9;
+  color: #264b37;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.review {
+  margin-top: 18px;
+  background: #214a39;
+  color: #fff;
+  padding-inline: 16px;
+}
+.conditional {
+  padding: 14px;
+  background: #f1f5ed;
+  border: 1px solid #dce6d7;
+  border-radius: 12px;
+}
+.conditional small {
+  display: block;
+  color: #405c50;
+  line-height: 1.5;
+}
+.assistant-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.assistant-heading span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #284f3b;
+  color: #fff9e6;
+}
+.bubble {
+  margin: 0;
+  padding: 16px;
+  border-radius: 4px 14px 14px;
+  background: #fffefa;
+  line-height: 1.5;
+}
+.error {
+  color: #922f2f;
+  margin: 0;
+  font-size: 0.86rem;
+}
+[aria-invalid='true'] {
+  border-color: #a64b45;
+}
+
+@media (max-width: 680px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hero {
+  min-height: clamp(205px, 30vw, 290px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background:
+    linear-gradient(90deg, #10271ded, #12291d52 70%, #12291d15),
+    url('/alpine-trail.jpg') center 53% / cover,
+    #193a30;
+}
+.hero h1 {
+  max-width: 13ch;
+  text-wrap: balance;
+}
+.hero p {
+  margin: 11px 0 0;
+  color: #fff8df;
+  font-size: 0.99rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#route-error {
+  margin-top: 8px;
+}
+
+.form-prompt {
+  margin-bottom: 12px;
+}
+.conversation {
+  display: grid;
+  gap: 8px;
+  max-height: 270px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.conversation .user {
+  background: #d3e2ce;
+  margin-left: 18px;
+}
+.conversation strong {
+  display: block;
+  font-size: 0.73rem;
+  margin-bottom: 3px;
+}
+.composer {
+  display: grid;
+  gap: 9px;
+}
+.speak-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.speak-option input {
+  width: auto;
+  min-height: auto;
+}
+.status {
+  font-size: 0.85rem;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.passport-upload {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.passport-upload button {
+  justify-self: start;
+}
+.passport-upload input {
+  font-size: 0.79rem;
+}
+.voice-primary {
+  background: #214a39;
+  color: #fff;
+  border-color: #214a39;
+}
+details.passport-upload {
+  display: block;
+  margin: 12px 0 0;
+}
+.passport-upload summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.passport-upload label,
+.passport-upload button {
+  margin-top: 8px;
+}
+.passport-options {
+  margin-top: 16px;
+}
+.passport-preview {
+  margin: 12px 0 0;
+}
+.passport-preview img {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+  object-fit: contain;
+  border: 1px solid #d5dacd;
+  border-radius: 9px;
+  background: #fdfcf8;
+}
+.passport-preview figcaption {
+  margin-top: 5px;
+  font-size: 0.79rem;
+  color: #405c50;
+}
+
+main {
+  max-width: 1160px;
+}
+.hero {
+  min-height: 0;
+  padding: clamp(20px, 3vw, 36px);
+  background-position:
+    center,
+    center 47%;
+}
+.hero h1 {
+  max-width: none;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+.layout {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 330px);
+  gap: 24px;
+}
+.chat-panel {
+  background: #f9fcf6;
+  border-color: #cbd9c5;
+  box-shadow: 0 10px 32px #283c2b13;
+}
+.chat-panel .assistant-heading {
+  margin-bottom: 14px;
+}
+.chat-panel h2 {
+  font-size: 1.32rem;
+}
+.voice-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.voice-primary {
+  min-height: 52px;
+  padding-inline: 25px;
+  border-radius: 12px;
+  font-size: 1.05rem;
+}
+.conversation {
+  margin: 16px 0 0;
+  max-height: 360px;
+}
+.conversation .bubble {
+  margin: 0;
+  max-width: min(94%, 54ch);
+  justify-self: start;
+}
+.conversation .assistant,
+.conversation .form-prompt {
+  background: #eaf1e4;
+}
+.conversation .user {
+  justify-self: end;
+}
+.route-suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.route-suggestion {
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  background: #fffefa;
+}
+.route-suggestion img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.4 / 1;
+  object-fit: cover;
+  object-position: center 40%;
+}
+.route-suggestion span {
+  display: block;
+  padding: 8px 11px 10px;
+}
+.route-suggestion small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+}
+.text-alternative {
+  margin-top: 14px;
+}
+.text-alternative summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.text-alternative > button,
+.text-alternative .composer {
+  margin-top: 8px;
+}
+.composer button {
+  justify-self: start;
+}
+.registration {
+  padding: clamp(16px, 2vw, 23px);
+  background: #eeece4;
+  border-color: #e1ded2;
+  box-shadow: none;
+}
+.registration-title {
+  margin-bottom: 6px;
+  font-size: 1rem;
+}
+.registration .grid {
+  gap: 10px;
+}
+.registration input,
+.registration select {
+  min-height: 36px;
+  background: #f8f6f0;
+}
+.registration .review {
+  color: #264b37;
+  border-color: #aebfb0;
+  background: transparent;
+}
+.registration .review:hover:not(:disabled) {
+  background: #e4ecdf;
+}
+.registration-help {
+  margin: 0 0 16px;
+  color: #405c50;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.registration .divider {
+  margin: 15px 0;
+}
+@media (min-width: 761px) {
+  .registration {
+    position: sticky;
+    top: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.registration input,
+.registration select {
+  transition:
+    background-color 280ms ease-out,
+    box-shadow 280ms ease-out;
+}
+.registration [data-autofilled='true'] {
+  transition-duration: 0s;
+  background-color: #e0efd3;
+  box-shadow: 0 0 0 2px #62904f;
+}
+@media (prefers-reduced-motion: reduce) {
+  .registration input,
+  .registration select {
+    transition: none;
+  }
+}

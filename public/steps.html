@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Talk steps</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #1c1915;
+        --muted: #5c564c;
+        --line: #e4ddd2;
+        --paper: #f7f4ee;
+        --card: #fffdf9;
+        --code: #1c1915;
+        --accent: #1f6f6a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          20px/1.45 'Iowan Old Style',
+          Palatino,
+          Georgia,
+          serif;
+      }
+      main {
+        width: min(1100px, calc(100vw - 64px));
+        margin: 0 auto;
+        padding: 36px 0 48px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        gap: 24px;
+        align-items: end;
+      }
+      .kicker {
+        margin: 0;
+        color: var(--accent);
+        font:
+          600 13px/1.2 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 8px 0 0;
+        font-size: 48px;
+        line-height: 1.05;
+        font-weight: 650;
+      }
+      .checkout {
+        margin: 0;
+        color: var(--muted);
+        font:
+          16px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .why {
+        margin: 18px 0 0;
+        max-width: 46rem;
+        font-size: 24px;
+      }
+      .task {
+        margin-top: 28px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        overflow: hidden;
+      }
+      .task h2 {
+        margin: 0;
+        padding: 16px 22px 0;
+        font:
+          600 14px/1.2 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      pre {
+        margin: 0;
+        padding: 18px 22px 22px;
+        overflow: auto;
+        background: var(--code);
+        color: #f7f4ee;
+        font:
+          18px/1.5 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      pre + pre {
+        border-top: 1px solid #3a342c;
+      }
+      nav {
+        display: flex;
+        gap: 8px;
+        margin-top: 22px;
+      }
+      button {
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 14px;
+        font:
+          15px/1 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        cursor: pointer;
+      }
+      button[aria-current='step'] {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .hint {
+        margin: 14px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        font-family: ui-sans-serif, system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="kicker" id="kicker"></p>
+          <h1 id="title"></h1>
+        </div>
+        <p class="checkout" id="checkout"></p>
+      </header>
+      <p class="why" id="why"></p>
+      <section class="task" id="task"></section>
+      <nav id="nav"></nav>
+      <p class="hint">
+        Arrow keys move between steps. The same page is on every branch.
+      </p>
+    </main>
+    <script>
+      const steps = [
+        {
+          id: '01-text',
+          kicker: 'Step 1',
+          title: 'Text',
+          why: 'One chat agent. A typed message goes in, and reply() returns text. The form is on screen, and the model can see it, but it cannot change it.',
+          blocks: [
+            {
+              label: 'Start here',
+              code: `chatAgent ??= new BrowserModelsAgent({
+  runtimes: [promptApiRuntime()],
+  compaction: false,
+});
+
+return ask(chatAgent, [
+  message("system", instructions + "\\nCurrent form: " + JSON.stringify(readState())),
+  ...history.slice(-10),
+  userMessage,
+]);`,
+            },
+          ],
+        },
+        {
+          id: '02-tools',
+          kicker: 'Step 2 — add this',
+          title: 'Tool calling',
+          why: 'Same agent. Give it update_hike. The branch checks the date and the route, then applyFormUpdate writes the form. registerTools publishes that same tool for the browser.',
+          blocks: [
+            {
+              label: 'hikeModel.ts',
+              code: `chatAgent ??= new BrowserModelsAgent({
+  runtimes: [promptApiRuntime()],
+  localTools: [updateTool],
+  compaction: false,
+  maxSteps: 4,
+});
+
+async execute(args, signal) {
+  signal?.throwIfAborted();
+  const values = {};
+  for (const [key, value] of Object.entries(args ?? {})) {
+    if (!Object.hasOwn(editableFields, key) || typeof value !== "string")
+      return { error: "Invalid registration field." };
+    values[key] = value.trim();
+  }
+  return applyFormUpdate(values);
+}`,
+            },
+            {
+              label: 'Prompt',
+              code: `When the user gives registration details, call update_hike.`,
+            },
+          ],
+        },
+        {
+          id: '03-passport',
+          kicker: 'Step 3 — add this',
+          title: 'Passport image',
+          why: 'A second agent reads the photo. It has no tools. The JSON comes back, and the same update_hike writes the name and birth date.',
+          blocks: [
+            {
+              label: 'hikeModel.ts',
+              code: `passportAgent ??= new BrowserModelsAgent({
+  runtimes: [promptApiRuntime({ images: true })],
+  compaction: false,
+});
+
+const result = await ask(passportAgent, [
+  message("user", [
+    { type: "text", text: "Return JSON: givenName, surname, birthDate." },
+    await readMedia(passportImage, "image"),
+  ]),
+]);
+
+const update = await updateTool.execute(fields, signal);`,
+            },
+            {
+              label: 'Prompt',
+              code: `When the user says they want to book, offer a passport upload
+so you can fill in their name and birth date.`,
+            },
+          ],
+        },
+        {
+          id: '04-voice',
+          kicker: 'Step 4 — add this',
+          title: 'Voice input',
+          why: 'A third agent transcribes the microphone. The transcript is ordinary text and goes through the same reply(), so a spoken name can fill the form.',
+          blocks: [
+            {
+              label: 'hikeModel.ts',
+              code: `speechAgent ??= new BrowserModelsAgent({
+  runtimes: [promptApiRuntime({ audio: true, languages: ["en"] })],
+  compaction: false,
+});
+
+return ask(speechAgent, [
+  message("user", [
+    { type: "text", text: "Transcribe the audio. Return only spoken words." },
+    await readMedia(clip, "audio"),
+  ]),
+]);`,
+            },
+            {
+              label: 'assistant.tsx',
+              code: `const text = await model.transcribe(clip);
+await respond(text);`,
+            },
+          ],
+        },
+        {
+          id: '05-speech',
+          kicker: 'Step 5 — add this',
+          title: 'Speech synthesis',
+          why: 'The model is finished. The browser reads the text reply aloud. This is speechSynthesis, not the on-device model.',
+          blocks: [
+            {
+              label: 'assistant.tsx',
+              code: `const text = await model.transcribe(clip);
+await respond(text, true);
+
+if (voiceTurn && speak && window.speechSynthesis) {
+  const utterance = new SpeechSynthesisUtterance(answer);
+  utterance.voice = voice;
+  utterance.lang = voice.lang;
+  window.speechSynthesis.speak(utterance);
+}`,
+            },
+          ],
+        },
+      ];
+
+      const kicker = document.querySelector('#kicker');
+      const title = document.querySelector('#title');
+      const why = document.querySelector('#why');
+      const checkout = document.querySelector('#checkout');
+      const task = document.querySelector('#task');
+      const nav = document.querySelector('#nav');
+      let index = Number(location.hash.replace('#', '')) - 1;
+      if (!Number.isInteger(index) || index < 0 || index >= steps.length)
+        index = 0;
+
+      function render() {
+        const step = steps[index];
+        kicker.textContent = step.kicker;
+        title.textContent = step.title;
+        why.textContent = step.why;
+        checkout.textContent = 'git checkout ' + step.id;
+        task.replaceChildren(
+          ...step.blocks.flatMap((block) => {
+            const heading = document.createElement('h2');
+            heading.textContent = block.label;
+            const pre = document.createElement('pre');
+            pre.textContent = block.code;
+            return [heading, pre];
+          }),
+        );
+        nav.replaceChildren(
+          ...steps.map((item, itemIndex) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = item.title;
+            if (itemIndex === index)
+              button.setAttribute('aria-current', 'step');
+            button.addEventListener('click', () => show(itemIndex));
+            return button;
+          }),
+        );
+        history.replaceState(null, '', '#' + (index + 1));
+      }
+
+      function show(next) {
+        index = (next + steps.length) % steps.length;
+        render();
+      }
+
+      addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight') show(index + 1);
+        if (event.key === 'ArrowLeft') show(index - 1);
+        const number = Number(event.key);
+        if (number >= 1 && number <= steps.length) show(number - 1);
+      });
+
+      render();
+    </script>
+  </body>
+</html>
