@@ -15,6 +15,61 @@ interface HikeAssistantProps extends HikeModelOptions {
   loadSamplePassport(): void;
 }
 
+function findEnglishVoice(synth: SpeechSynthesis, signal: AbortSignal) {
+  const localEnglish = () =>
+    synth
+      .getVoices()
+      .find((voice) => voice.localService && voice.lang.startsWith('en'));
+  const available = localEnglish();
+  if (available || signal.aborted) return Promise.resolve(available);
+
+  return new Promise<SpeechSynthesisVoice | undefined>((resolve) => {
+    const finish = (voice?: SpeechSynthesisVoice) => {
+      clearTimeout(timeout);
+      synth.removeEventListener('voiceschanged', check);
+      signal.removeEventListener('abort', abort);
+      resolve(voice);
+    };
+    const check = () => {
+      const voice = localEnglish();
+      if (voice) finish(voice);
+    };
+    const abort = () => finish();
+    const timeout = setTimeout(() => finish(localEnglish()), 2500);
+    synth.addEventListener('voiceschanged', check);
+    signal.addEventListener('abort', abort, { once: true });
+    check();
+  });
+}
+
+function speakReply(
+  synth: SpeechSynthesis,
+  utterance: SpeechSynthesisUtterance,
+  signal: AbortSignal,
+) {
+  return new Promise<string | undefined>((resolve) => {
+    const finish = (error?: string) => {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      utterance.onend = null;
+      utterance.onerror = null;
+      resolve(error);
+    };
+    const cancel = () => {
+      finish('canceled');
+      synth.cancel();
+    };
+    const timeout = setTimeout(() => {
+      finish('timeout');
+      synth.cancel();
+    }, 30_000);
+    utterance.onend = () => finish();
+    utterance.onerror = ({ error }) => finish(error);
+    signal.addEventListener('abort', cancel, { once: true });
+    synth.speak(utterance);
+  });
+}
+
 function detectPause(stream: MediaStream, onPause: () => void) {
   const AudioContext = window.AudioContext;
   if (!AudioContext) return () => {};
@@ -69,6 +124,7 @@ export function HikeAssistant({
   const [busy, setBusy] = useState(false);
   const [voiceReady, setVoiceReady] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [speak, setSpeak] = useState(true);
   const [status, setStatus] = useState('');
   const [passportImage, setPassportImage] = useState<File | null>(null);
   const passportInput = useRef<HTMLInputElement | null>(null);
@@ -80,10 +136,12 @@ export function HikeAssistant({
     const controller = new AbortController();
     lifetime.current = controller;
     model.registerTools(controller.signal);
+    window.speechSynthesis?.getVoices();
     return () => {
       controller.abort();
       capture.current?.release();
       void model.unload().catch(() => {});
+      window.speechSynthesis?.cancel();
     };
   }, [model]);
 
@@ -189,7 +247,7 @@ export function HikeAssistant({
     }
   }
 
-  async function respond(text: string) {
+  async function respond(text: string, voiceTurn = false) {
     const userMessage = message('user', text);
     setMessages([...transcript.current, userMessage]);
     try {
@@ -204,6 +262,31 @@ export function HikeAssistant({
         message('assistant', answer),
       ];
       setMessages(transcript.current);
+      if (voiceTurn && speak && window.speechSynthesis) {
+        const signal = lifetime.current.signal;
+        const voice = await findEnglishVoice(window.speechSynthesis, signal);
+        if (signal.aborted) return;
+        if (voice) {
+          const utterance = new SpeechSynthesisUtterance(answer);
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
+          setStatus('Speaking…');
+          const error = await speakReply(
+            window.speechSynthesis,
+            utterance,
+            signal,
+          );
+          if (!signal.aborted) {
+            setStatus(
+              error ? `Chrome could not play the reply (${error}).` : '',
+            );
+          }
+        } else {
+          setStatus(
+            'Chrome did not report an on-device English voice. The reply is available in chat.',
+          );
+        }
+      }
     } catch (error) {
       setMessages(transcript.current);
       setDraft(text);
@@ -269,7 +352,7 @@ export function HikeAssistant({
           if (!clip.size) throw new Error('No audio was captured.');
           const text = await model.transcribe(clip);
           setStatus('');
-          await respond(text);
+          await respond(text, true);
           listen = true;
         } catch (error) {
           setStatus(`Voice turn failed. ${errorMessage(error)}`);
@@ -341,6 +424,16 @@ export function HikeAssistant({
           <button type="button" onClick={() => stopListening()}>
             Pause voice chat
           </button>
+        )}
+        {ready && (
+          <label className="speak-option">
+            <input
+              type="checkbox"
+              checked={speak}
+              onChange={(event) => setSpeak(event.target.checked)}
+            />
+            Read replies aloud
+          </label>
         )}
       </div>
       {status && (
