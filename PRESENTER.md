@@ -12,7 +12,7 @@ export interface ChatModel {
 }
 ```
 
-Open `src/presenter.ts`. Your system prompt is already in the file. The `createAgent` and `createPresenterModel` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
+Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `createPresenterModel` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
 
 ## 1. Implement basic chat
 
