@@ -10,7 +10,7 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 ## 1. Implement basic chat
 
-Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. The `useBrowserAgent` hook keeps the instance mounted. Click **Load chat model** to prepare it.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BookingAssistant` owns the chat and passes the same session to any optional panels you add later. Click **Load chat model** to prepare the agent.
 
 Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeModel.ts`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
