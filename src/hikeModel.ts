@@ -1,6 +1,6 @@
+import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import type { LocalTool } from '@soverius-ai/browser-models';
 import { z } from 'zod';
-import type { PresenterContext, PresenterModel } from './presenterModel';
 import type {
   AgentDebugInfo,
   ChatMessage,
@@ -12,6 +12,27 @@ import type {
   PassportFields,
   RegistrationFields,
 } from './types';
+
+export interface BookingContext {
+  readForm(): FormToolResult;
+  updateHike: LocalTool;
+  registerTool(tool: LocalTool, signal: AbortSignal): void;
+  tracePrompt(prompt: string): void;
+}
+
+interface BookingActions {
+  load?(signal: AbortSignal): Promise<void>;
+  reply(message: string): Promise<string>;
+  readPassport?(image: File, signal: AbortSignal): Promise<unknown>;
+  loadVoice?(signal: AbortSignal): Promise<void>;
+  transcribe?(clip: Blob, signal: AbortSignal): Promise<string>;
+  unload?(): Promise<void>;
+}
+
+export type BindBookingActions = (
+  context: BookingContext,
+  agent: BrowserModelsAgent,
+) => BookingActions;
 
 export interface HikeModelOptions {
   readState(): FormState;
@@ -86,13 +107,6 @@ const passportFieldsSchema = z.object({
   surname: textField.min(1),
   birthDate: dateField,
 });
-
-export function message<Role extends 'system' | 'assistant' | 'user', Content>(
-  role: Role,
-  content: Content,
-) {
-  return { id: crypto.randomUUID(), role, content };
-}
 
 export function createHikeModel({
   readState,
@@ -269,7 +283,7 @@ export function createHikeModel({
     }
   }
 
-  const context: PresenterContext = {
+  const context: BookingContext = {
     readForm: () => formToolResult(readState()),
     updateHike: updateTool,
     registerTool,
@@ -285,10 +299,10 @@ export function createHikeModel({
     },
   };
 
-  function connect(model: PresenterModel) {
+  function connect(actions: BookingActions) {
     async function prepareChat(signal: AbortSignal) {
       const trace = startTrace('chat', 'Load chat model');
-      await run(trace, async () => model.load?.(signal));
+      await run(trace, async () => actions.load?.(signal));
     }
 
     async function reply(
@@ -304,7 +318,7 @@ export function createHikeModel({
       appChange = notification;
       try {
         return await run(trace, async () => {
-          const answer = (await model.reply(userMessage.content)).trim();
+          const answer = (await actions.reply(userMessage.content)).trim();
           signal.throwIfAborted();
           if (!answer)
             throw new Error('The model returned no response. Try again.');
@@ -318,9 +332,9 @@ export function createHikeModel({
     }
 
     async function readPassport(image: File, signal: AbortSignal) {
-      if (!model.readPassport)
+      if (!actions.readPassport)
         throw new Error('Passport reading is unavailable.');
-      const read = model.readPassport.bind(model);
+      const read = actions.readPassport.bind(actions);
       const trace = startTrace('passport', `Passport read ${++passportNumber}`);
       record(trace, 'user', `[image ${image.type}]`);
       return run(trace, async () => {
@@ -354,15 +368,15 @@ export function createHikeModel({
     }
 
     async function prepareVoice(signal: AbortSignal) {
-      if (!model.loadVoice) return;
+      if (!actions.loadVoice) return;
       const trace = startTrace('speech', 'Load audio model');
-      await run(trace, async () => model.loadVoice?.(signal));
+      await run(trace, async () => actions.loadVoice?.(signal));
     }
 
     async function transcribe(clip: Blob, signal: AbortSignal) {
-      if (!model.transcribe)
+      if (!actions.transcribe)
         throw new Error('Voice transcription is unavailable.');
-      const transcribeAudio = model.transcribe.bind(model);
+      const transcribeAudio = actions.transcribe.bind(actions);
       const trace = startTrace('speech', 'Transcribe audio');
       record(trace, 'user', `[audio ${clip.type}]`);
       return run(trace, async () => {
@@ -375,18 +389,18 @@ export function createHikeModel({
     }
 
     return {
-      requiresLoad: Boolean(model.load),
+      requiresLoad: Boolean(actions.load),
       prepareChat,
       reply,
       hasTools: () => registrations.size > 0,
-      canReadPassport: Boolean(model.readPassport),
+      canReadPassport: Boolean(actions.readPassport),
       readPassport,
       recordSamplePassport,
-      canTranscribe: Boolean(model.transcribe),
+      canTranscribe: Boolean(actions.transcribe),
       prepareVoice,
       transcribe,
       async unload() {
-        await model.unload?.();
+        await actions.unload?.();
       },
     };
   }

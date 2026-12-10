@@ -3,15 +3,12 @@ import {
   PromptApiEngine,
   promptApiRuntime,
 } from '@soverius-ai/browser-models/prompt-api';
-import type {
-  CreatePresenterAgent,
-  CreatePresenterModel,
-} from './presenterModel';
+import type { BindBookingActions, BookingContext } from './hikeModel';
 
 const prompt =
   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';
 
-export const createAgent: CreatePresenterAgent = ({ updateHike }) =>
+export const createAgent = ({ updateHike }: BookingContext) =>
   new BrowserModelsAgent({
     runtimes: [promptApiRuntime()],
     compaction: false,
@@ -19,7 +16,7 @@ export const createAgent: CreatePresenterAgent = ({ updateHike }) =>
     maxSteps: 3,
   });
 
-export const createPresenterModel: CreatePresenterModel = (
+export const bindBookingActions: BindBookingActions = (
   { tracePrompt, readForm, updateHike, registerTool },
   agent,
 ) => {
