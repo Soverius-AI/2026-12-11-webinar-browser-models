@@ -1,6 +1,6 @@
 # Guided hike demo
 
-From this folder, run `npm install` and `npm run dev`. Vite prints the local URL. Use `npm run build` for a production build.
+From this folder, run `npm install` and `npm run dev`. The URL Vite prints opens the live-coding starter. Use `/?demo` for the finished booking demo and `/presenter/index.html` for the presenter desk. Use `npm run build` for a production build.
 
 The talk is five branches. Open `/steps.html` beside the app. Each branch is the app at that step, and the page shows the code to add next.
 

@@ -1,6 +1,6 @@
 # Guided hike live-coding walkthrough
 
-Run `npm run dev` and open the URL Vite prints in desktop Chrome with `?presenter` appended. Keep a second tab at the same URL without the query string for the finished booking demo. Edit only `src/presenter.ts` during the walkthrough. After saving each edit, reload the presenter tab if Vite has not refreshed it, then click **Load chat model**. The registration resets on reload, so each section can start with an empty form.
+Run `npm run dev` and open the URL Vite prints in desktop Chrome. Edit only `src/presenter.ts` during the walkthrough. Starting with Basic chat, reload the presenter tab after each edit if Vite has not refreshed it, then click **Load chat model**. The registration resets on reload, so each section can start with an empty form.
 
 ## Solution branches
 

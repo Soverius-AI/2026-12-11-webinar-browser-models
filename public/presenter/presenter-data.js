@@ -16,14 +16,14 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Send a message to show it in the transcript before connecting the model. Keep the finished demo ready in a second tab.',
+          body: 'Start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Send a message to show it in the transcript before connecting the model.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },
         {
           label: 'CHECK',
-          title: 'Warm up Chrome before sharing',
-          body: 'Rehearse chat, image recognition, and audio in the same Chrome profile. Use the finished demo for warmup. Download the specimen passport from the sidebar and check microphone access. Reset the live-coding file to the starter before you begin.',
+          title: 'Prepare the sample passport',
+          body: 'Download the specimen passport from the sidebar for the image-processing step. Leave the live-coding file empty until Basic chat.',
         },
         {
           label: 'SAY',
@@ -44,7 +44,7 @@ window.workshopPresenter = {
       ],
       prompts: [],
       recovery:
-        'If the page is already running on another port, open the Vite URL directly. Add `?presenter` for the starter. The same URL without the query opens the finished demo.',
+        'If the page is already running on another port, open the Vite URL directly. The plain Vite URL opens the starter. Add `?demo` for the finished booking demo.',
       recoveryCommand: 'npm run dev',
       source: 'PRESENTER.md',
     },

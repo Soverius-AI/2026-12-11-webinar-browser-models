@@ -153,7 +153,6 @@ export function HikeAssistant({
   const [recording, setRecording] = useState(false);
   const [speak, setSpeak] = useState(true);
   const [status, setStatus] = useState('');
-  const chatOnly = setup !== undefined && !setup.chat;
   const voiceMode = mode === 'voice';
   const [passportImage, setPassportImage] = useState<File | null>(null);
   const passportInput = useRef<HTMLInputElement | null>(null);
@@ -164,7 +163,7 @@ export function HikeAssistant({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
-    if (!chatOnly) model.registerTools(controller.signal);
+    model.registerTools(controller.signal);
     if (!setup || setup.voice) window.speechSynthesis?.getVoices();
     return () => {
       controller.abort();
@@ -172,7 +171,7 @@ export function HikeAssistant({
       void model.unload().catch(() => {});
       window.speechSynthesis?.cancel();
     };
-  }, [chatOnly, model, setup]);
+  }, [model, setup]);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -396,13 +395,8 @@ export function HikeAssistant({
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || (!ready && !chatOnly) || busy || recording) return;
+    if (!text || !ready || busy || recording) return;
     setDraft('');
-    if (chatOnly) {
-      transcript.current = [...transcript.current, message('user', text)];
-      setMessages(transcript.current);
-      return;
-    }
     setBusy(true);
     setStatus('');
     try {
@@ -500,13 +494,10 @@ export function HikeAssistant({
 
   return (
     <div className="assistant-stack">
-      <section
-        className="card chat-panel"
-        aria-label={chatOnly ? 'Chat' : 'Assistant'}
-      >
+      <section className="card chat-panel" aria-label="Assistant">
         <div className="assistant-heading">
           <span aria-hidden="true">✦</span>
-          <h2>{chatOnly ? 'Hike chat' : 'Hike assistant'}</h2>
+          <h2>Hike assistant</h2>
         </div>
         {(!setup || setup.voice) && (
           <div className="mode-toggle" role="group" aria-label="Chat mode">
@@ -600,7 +591,7 @@ export function HikeAssistant({
             (item) => !hiddenMessageIds.current.has(item.id),
           )}
         />
-        {(ready || chatOnly) && !voiceMode && (
+        {ready && !voiceMode && (
           <form className="composer" onSubmit={send}>
             <label>
               Message{' '}
@@ -628,7 +619,7 @@ export function HikeAssistant({
           />
         )}
       </section>
-      {!chatOnly && <AgentDebugPanel debug={debug} />}
+      <AgentDebugPanel debug={debug} />
     </div>
   );
 }
