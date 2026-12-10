@@ -1,10 +1,6 @@
 import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { useEffect, useState } from 'react';
-import {
-  HikeAssistant,
-  sendAgentMessage,
-  useAgentMessages,
-} from '../assistant';
+import { HikeAssistant } from '../assistant';
 import { createHikeModel } from '../hikeModel';
 import type {
   BindBookingActions,
@@ -15,6 +11,7 @@ import type { HikeDebugState, Route } from '../types';
 import { useBrowserAgent } from '../useBrowserAgent';
 import { useVoiceChat } from '../useVoiceChat';
 import { AgentDebugPanel } from './AgentDebugPanel';
+import { Conversation } from './Conversation';
 import { PassportOptions } from './PassportOptions';
 import { RouteSuggestions } from './RouteSuggestions';
 import { VoiceControls } from './VoiceControls';
@@ -49,23 +46,12 @@ export function BookingAssistant({
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
 
-  const messages = useAgentMessages(agent);
   const pending = agent.isRunning;
+  const send = (
+    text: string,
+    options?: { visible?: boolean; notification?: boolean },
+  ) => model.sendMessage(text, signal, options);
 
-  function send(
-    content: string,
-    { visible = true, notification = false } = {},
-  ) {
-    const message = {
-      id: crypto.randomUUID(),
-      role: 'user' as const,
-      content,
-      metadata: { hideFromChat: !visible },
-    };
-    return model.traceTurn(message, signal, notification, (context) =>
-      sendAgentMessage(agent, message, context),
-    );
-  }
   const voice = useVoiceChat({
     enabled: model.canTranscribe,
     signal,
@@ -181,13 +167,25 @@ export function BookingAssistant({
             {voice.status}
           </p>
         )}
-        <HikeAssistant
-          messages={messages}
-          send={send}
-          pending={pending}
-          disabled={busy || voice.busy}
-          showComposer={ready && !voiceMode}
-        />
+        {pending && (
+          <p className="status" role="status">
+            Waiting for reply…
+          </p>
+        )}
+        <Conversation agent={agent} />
+        {ready && !voiceMode && (
+          <HikeAssistant
+            disabled={busy || pending || voice.busy}
+            send={(text) => {
+              setStatus('');
+              void send(text).catch((error: unknown) =>
+                setStatus(
+                  error instanceof Error ? error.message : String(error),
+                ),
+              );
+            }}
+          />
+        )}
         {ready && model.canReadPassport && (
           <PassportOptions
             disabled={actionsDisabled}
@@ -208,13 +206,6 @@ export function BookingAssistant({
                 await voice.resume();
               }
             }}
-            addReply={(content) =>
-              agent.addMessage({
-                id: crypto.randomUUID(),
-                role: 'assistant',
-                content,
-              })
-            }
           />
         )}
       </section>

@@ -7,9 +7,8 @@ interface PassportOptionsProps {
   pauseVoice(): void;
   setBusy(busy: boolean): void;
   loadSample(fields: PassportFields): void;
-  read(file: File): Promise<PassportFields>;
+  read(file: File): Promise<void>;
   onSaved(): Promise<void>;
-  addReply(text: string): void;
 }
 
 const sampleFields: PassportFields = {
@@ -25,7 +24,6 @@ export function PassportOptions({
   loadSample,
   read,
   onSaved,
-  addReply,
 }: PassportOptionsProps) {
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -56,25 +54,22 @@ export function PassportOptions({
     pauseVoice();
     setBusy(true);
     setStatus(source ? 'Reading your passport image…' : '');
-    let saved: PassportFields | undefined;
+    let saved = false;
     try {
       if (source) {
-        saved = await read(source);
+        await read(source);
       } else {
         setPreview({ url: samplePassportUrl, label: 'Sample passport' });
         loadSample(sampleFields);
-        saved = sampleFields;
       }
+      saved = true;
       clearFile();
       setStatus('');
       await onSaved();
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       if (saved) {
-        addReply(
-          `I saved ${saved.givenName} ${saved.surname} and the birth date ${saved.birthDate} from the passport.`,
-        );
-        setStatus(`Could not update the assistant. ${detail}`);
+        setStatus(`Passport saved. Could not update the assistant. ${detail}`);
       } else {
         setStatus(`Could not read the passport. ${detail}`);
       }

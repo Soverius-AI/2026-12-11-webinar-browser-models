@@ -4,7 +4,7 @@ Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL i
 
 ## 0. Start with the chat UI
 
-Send a message. It appears under **You**.
+Type into the message box. The starter shows the composer, and Send becomes available after you connect and load the agent.
 
 Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `bindBookingActions` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
 
@@ -12,7 +12,7 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. The `useBrowserAgent` hook keeps the instance mounted. Click **Load chat model** to prepare it.
 
-Open `src/assistant.tsx` and show how sending a message calls `agent.addMessage()` and then `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
+Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeModel.ts`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
 ## 2. Register the form tool
 
