@@ -8,7 +8,7 @@ import type {
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { HikeAssistant } from './assistant';
-import type { HikeModelSetup } from './hikeModel';
+import type { CreatePresenterModel } from './presenterModel';
 import { RegistrationForm } from './components/RegistrationForm';
 
 const sampleCertificate = {
@@ -82,7 +82,7 @@ function hikeStatus(
   };
 }
 
-export function App({ setup }: { setup?: HikeModelSetup }) {
+export function App({ createModel }: { createModel: CreatePresenterModel }) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -202,7 +202,7 @@ export function App({ setup }: { setup?: HikeModelSetup }) {
   return (
     <div className="layout">
       <HikeAssistant
-        setup={setup}
+        createModel={createModel}
         readState={readState}
         applyFormUpdate={applyFormUpdate}
         showRouteSuggestions

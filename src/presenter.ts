@@ -1,4 +1,4 @@
-import type { HikeModelSetup } from './hikeModel';
+import type { CreatePresenterModel } from './presenterModel';
 
-// Add each capability here during the walkthrough.
-export const presenterSetup: HikeModelSetup = {};
+// Connect your model here during the live coding.
+export const createPresenterModel: CreatePresenterModel | undefined = undefined;
