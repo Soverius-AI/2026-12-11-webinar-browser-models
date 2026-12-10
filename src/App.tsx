@@ -7,8 +7,11 @@ import type {
 } from './types';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { HikeAssistant } from './assistant';
-import type { CreatePresenterModel } from './presenterModel';
+import { BookingAssistant } from './components/BookingAssistant';
+import type {
+  CreatePresenterAgent,
+  CreatePresenterModel,
+} from './presenterModel';
 import { RegistrationForm } from './components/RegistrationForm';
 
 const sampleCertificate = {
@@ -82,7 +85,13 @@ function hikeStatus(
   };
 }
 
-export function App({ createModel }: { createModel: CreatePresenterModel }) {
+export function App({
+  createAgent,
+  createModel,
+}: {
+  createAgent: CreatePresenterAgent;
+  createModel: CreatePresenterModel;
+}) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -201,11 +210,11 @@ export function App({ createModel }: { createModel: CreatePresenterModel }) {
 
   return (
     <div className="layout">
-      <HikeAssistant
+      <BookingAssistant
+        createAgent={createAgent}
         createModel={createModel}
         readState={readState}
         applyFormUpdate={applyFormUpdate}
-        showRouteSuggestions
         chooseRoute={(route) => update({ route })}
         applyPassportData={applyPassportData}
       />
