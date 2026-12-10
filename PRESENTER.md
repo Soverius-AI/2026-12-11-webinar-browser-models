@@ -10,13 +10,13 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 ## 1. Implement basic chat
 
-Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. The `useBrowserAgent` hook keeps the instance for the lifetime of the app and passes that same instance to `bindBookingActions`. The app uses the library’s native `BrowserModelsAgent` type. Write `load()` to prepare it when you click **Load chat model**. In `reply(text)`, use the prewritten system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. The `useBrowserAgent` hook keeps the instance mounted. Click **Load chat model** to prepare it.
 
-Ask **Which hike is easier? Compare them in one sentence.** Show the input, reply, and debugger. The chat transcript stays visible. Each request supplies its own message pair.
+Open `src/assistant.tsx` and show how sending a message calls `agent.addMessage()` and then `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history.
 
 ## 2. Register the form tool
 
-Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` after preparing the agent to expose it through WebMCP when available. Add a short tool instruction and the result of `readForm()` to the current system prompt.
+Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` in `onChatLoaded()` to expose the tool through WebMCP when available. Add a short tool instruction to the system prompt. The app supplies the latest form state with the request.
 
 Say **My name is Alex Berger. I was born on June 15, 2009.** Show the tool arguments, the saved fields, and their highlights.
 
