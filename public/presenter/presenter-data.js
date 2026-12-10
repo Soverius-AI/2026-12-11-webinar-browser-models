@@ -99,17 +99,9 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Connect the local AG-UI event stream',
-          body: 'Back in Chrome, add this effect to `src/useBrowserAgent.ts`. It connects the agent to page messages and unsubscribes when the hook unmounts. The installed AG-UI / A2UI Inspector captures network streams, so use the Console for this in-page run.',
+          body: 'Back in Chrome, add this effect to `src/useBrowserAgent.ts`. It connects the agent to page messages and unsubscribes when the hook unmounts. The installed AG-UI / A2UI Inspector captures network streams. This effect publishes local events as page messages.',
           command: 'useEffect(() => agent.connectDevtools(), [agent]);',
           copyLabel: 'Copy the effect',
-        },
-        {
-          label: 'SHOW',
-          title: 'Watch local AG-UI events in Chrome',
-          body: 'Open the Chrome DevTools Console and paste this listener. Send another hike question and point to RUN_STARTED, TEXT_MESSAGE_CONTENT, and RUN_FINISHED. Reload the page to clear the listener.',
-          command:
-            "window.addEventListener('message', ({ source, data }) => {\n  if (source === window && data?.source === 'soverius-ai/devtools') {\n    console.log(data.event.type, data.agentId);\n  }\n});",
-          copyLabel: 'Copy Console listener',
         },
       ],
       files: [
