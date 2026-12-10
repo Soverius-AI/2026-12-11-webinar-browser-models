@@ -16,19 +16,19 @@ Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeMod
 
 ### Show it in Safari
 
-Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses Qwen3-0.6B with WebGPU and starts WebLLM in `src/web-llm.worker.ts`. Open the same localhost URL in Safari, click **Load chat model**, and show **WebLLM** in the debugger. Ask the same route question. This step requires WebGPU. The browser downloads weights on first use, so rehearse on the same localhost URL before the webinar.
+Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses Qwen3-0.6B with WebGPU and starts WebLLM in `src/web-llm.worker.ts`. Open the same localhost URL in Safari, click **Load chat model**, and show **WebLLM** in the chat header. Ask the same route question. This step requires WebGPU. The browser downloads weights on first use, so rehearse on the same localhost URL before the webinar.
 
 Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
 
 ### Inspect in-page AG-UI events
 
-Add `useEffect(() => agent.connectDevtools(), [agent])` inside `useBrowserAgent`. The effect subscribes to the agent and uses the returned cleanup function. The installed Chrome inspector captures AG-UI network streams.
+Add `useEffect(() => agent.connectDevtools(), [agent])` inside `useBrowserAgent`. The effect subscribes to the agent and uses the returned cleanup function. The effect publishes local events as page messages. The installed Chrome inspector captures AG-UI network streams, so these page messages do not appear in that panel.
 
 ## 2. Register the form tool
 
 Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` in `onChatLoaded()` to expose the tool through WebMCP when available. Add a short tool instruction to the system prompt. The app supplies the latest form state with the request.
 
-Say **My name is Alex Berger. I was born on June 15, 2009.** Show the tool arguments, the saved fields, and their highlights.
+Say **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fields and their brief highlights in the registration form.
 
 ## 3. Implement passport image processing
 
