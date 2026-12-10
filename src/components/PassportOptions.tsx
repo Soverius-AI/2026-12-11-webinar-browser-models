@@ -1,6 +1,32 @@
+import type { PassportFields } from '../types';
+import type { BookingChat } from '../useBookingChat';
 import { usePassport } from '../usePassport';
 
-export function PassportOptions(options: Parameters<typeof usePassport>[0]) {
+export function PassportOptions({
+  chat,
+  apply,
+}: {
+  chat: BookingChat;
+  apply(fields: PassportFields): void;
+}) {
+  const { actions, assistant, send, setBusy, signal } = chat;
+  if (!assistant.ready || !actions?.readPassport) return null;
+
+  return (
+    <PassportPicker
+      disabled={assistant.disabled}
+      setBusy={setBusy}
+      signal={signal}
+      apply={apply}
+      read={actions.readPassport}
+      notify={(message) =>
+        send(message, { visible: false, notification: true })
+      }
+    />
+  );
+}
+
+function PassportPicker(options: Parameters<typeof usePassport>[0]) {
   const { input, file, preview, status, save, selectFile } =
     usePassport(options);
   const { disabled } = options;

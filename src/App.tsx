@@ -8,9 +8,8 @@ import type {
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BookingAssistant } from './components/BookingAssistant';
-import { PassportOptions } from './components/PassportOptions';
+import { BookingFeatures } from './components/BookingFeatures';
 import { RegistrationForm } from './components/RegistrationForm';
-import { VoiceControls } from './components/VoiceControls';
 import { useBookingChat } from './useBookingChat';
 
 const sampleCertificate = {
@@ -204,41 +203,19 @@ export function App({
     setReviewed(true);
   });
 
-  const { actions, send, setBusy, signal, ...chat } = useBookingChat({
+  const chat = useBookingChat({
     createAgent,
     bindActions,
     readState,
     applyFormUpdate,
     chooseRoute: (route) => update({ route }),
   });
-  const { readPassport, loadVoice, transcribe } = actions ?? {};
 
   return (
     <div className="layout">
       <div className="chat-column">
-        <BookingAssistant {...chat} />
-        {chat.ready && transcribe && (
-          <VoiceControls
-            disabled={chat.disabled}
-            setBusy={setBusy}
-            signal={signal}
-            prepare={loadVoice}
-            transcribe={transcribe}
-            send={send}
-          />
-        )}
-        {chat.ready && readPassport && (
-          <PassportOptions
-            disabled={chat.disabled}
-            setBusy={setBusy}
-            signal={signal}
-            apply={applyPassportData}
-            read={readPassport}
-            notify={(message) =>
-              send(message, { visible: false, notification: true })
-            }
-          />
-        )}
+        <BookingAssistant {...chat.assistant} />
+        <BookingFeatures chat={chat} applyPassportData={applyPassportData} />
       </div>
       <RegistrationForm
         route={form.route}

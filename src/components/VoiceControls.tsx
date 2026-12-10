@@ -1,6 +1,23 @@
+import type { BookingChat } from '../useBookingChat';
 import { useVoiceChat } from '../useVoiceChat';
 
-export function VoiceControls({
+export function VoiceControls({ chat }: { chat: BookingChat }) {
+  const { actions, assistant, send, setBusy, signal } = chat;
+  if (!assistant.ready || !actions?.transcribe) return null;
+
+  return (
+    <VoiceRecorder
+      disabled={assistant.disabled}
+      setBusy={setBusy}
+      signal={signal}
+      prepare={actions.loadVoice}
+      transcribe={actions.transcribe}
+      send={send}
+    />
+  );
+}
+
+function VoiceRecorder({
   disabled,
   ...options
 }: Parameters<typeof useVoiceChat>[0] & { disabled: boolean }) {
