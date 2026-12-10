@@ -3,24 +3,26 @@ import {
   PromptApiEngine,
   promptApiRuntime,
 } from '@soverius-ai/browser-models/prompt-api';
-import type { CreatePresenterModel } from './presenterModel';
+import type {
+  CreatePresenterAgent,
+  CreatePresenterModel,
+} from './presenterModel';
 
-const hikePrompt =
-  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';
+const prompt =
+  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';
 
-export const createPresenterModel: CreatePresenterModel = ({
-  tracePrompt,
-  readForm,
-  updateHike,
-  registerTool,
-}) => {
-  const agent = new BrowserModelsAgent({
+export const createAgent: CreatePresenterAgent = ({ updateHike }) =>
+  new BrowserModelsAgent({
     runtimes: [promptApiRuntime()],
     compaction: false,
     localTools: [updateHike],
     maxSteps: 3,
   });
 
+export const createPresenterModel: CreatePresenterModel = (
+  { tracePrompt, readForm, updateHike, registerTool },
+  agent,
+) => {
   const vision = new PromptApiEngine({ images: true });
   const speech = new PromptApiEngine({ audio: true, languages: ['en'] });
 
@@ -31,14 +33,14 @@ export const createPresenterModel: CreatePresenterModel = ({
       registerTool(updateHike, signal);
     },
     async reply(text) {
-      const prompt = [
-        hikePrompt,
+      const systemPrompt = [
+        prompt,
         'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',
         `Current form state: ${JSON.stringify(readForm())}`,
       ].join('\n');
-      tracePrompt(prompt);
+      tracePrompt(systemPrompt);
       agent.setMessages([
-        { id: crypto.randomUUID(), role: 'system', content: prompt },
+        { id: crypto.randomUUID(), role: 'system', content: systemPrompt },
         { id: crypto.randomUUID(), role: 'user', content: text },
       ]);
       let failure: string | undefined;
@@ -94,7 +96,7 @@ export const createPresenterModel: CreatePresenterModel = ({
       return text.trim();
     },
     async unload() {
-      await Promise.all([agent.unload(), vision.unload(), speech.unload()]);
+      await Promise.all([vision.unload(), speech.unload()]);
     },
   };
 };
