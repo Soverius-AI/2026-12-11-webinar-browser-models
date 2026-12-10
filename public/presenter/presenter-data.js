@@ -16,14 +16,14 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Keep the finished demo ready in a second tab.',
+          body: 'Check out `presenter/00-starter` and start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Send a message to show it in the transcript before connecting the model.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },
         {
           label: 'CHECK',
-          title: 'Warm up Chrome before sharing',
-          body: 'Rehearse chat, image recognition, and audio in the same Chrome profile. Use the finished demo for warmup. Download the specimen passport from the sidebar and check microphone access. Reset the live-coding file to the starter before you begin.',
+          title: 'Prepare the sample passport',
+          body: 'Download the specimen passport from the sidebar for the image-processing step. Leave the live-coding file empty until Basic chat.',
         },
         {
           label: 'SAY',
@@ -34,9 +34,9 @@ window.workshopPresenter = {
       files: [
         {
           path: 'src/presenter.ts',
-          diff: "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+          diff: "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
           after:
-            "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+            "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
           purpose: 'Empty live-coding setup.',
           pointAt: 'The exported setup object.',
           say: 'We will add four small pieces here.',
@@ -44,7 +44,7 @@ window.workshopPresenter = {
       ],
       prompts: [],
       recovery:
-        'If the page is already running on another port, open the Vite URL directly. Add `?presenter` for the starter. The same URL without the query opens the finished demo.',
+        'Open the URL Vite prints. The checkout determines which checkpoint runs.',
       recoveryCommand: 'npm run dev',
       source: 'PRESENTER.md',
     },
@@ -98,9 +98,9 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If model preparation takes time, switch to the already warmed finished-demo tab while the starter loads.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
       source: 'PRESENTER.md',
     },
     {
@@ -153,7 +153,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If the assistant replies without saving, retry with “Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.” Check the fields.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
       source: 'PRESENTER.md',
     },
     {
@@ -202,7 +202,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
       source: 'PRESENTER.md',
     },
     {
@@ -256,7 +256,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Open /?presenter and add each capability during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
       source: 'PRESENTER.md',
     },
   ],
