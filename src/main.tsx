@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { StarterChat } from './components/StarterChat';
-import { createAgent, createPresenterModel } from './hikeAgent';
+import { createAgent, bindBookingActions } from './hikeAgent';
 import './style.css';
 
 const BookingApp = lazy(() =>
@@ -24,10 +24,10 @@ createRoot(root).render(
       <h1>Guided hikes in the Alps</h1>
     </header>
     <Suspense>
-      {createAgent !== undefined && createPresenterModel !== undefined ? (
+      {createAgent !== undefined && bindBookingActions !== undefined ? (
         <BookingApp
           createAgent={createAgent}
-          createModel={createPresenterModel}
+          bindActions={bindBookingActions}
         />
       ) : (
         <StarterChat />
