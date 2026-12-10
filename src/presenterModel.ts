@@ -1,3 +1,4 @@
+import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import type { LocalTool } from '@soverius-ai/browser-models';
 import type { FormToolResult } from './types';
 
@@ -20,6 +21,11 @@ export interface PresenterContext {
   tracePrompt(prompt: string): void;
 }
 
+export type CreatePresenterAgent = (
+  context: PresenterContext,
+) => BrowserModelsAgent;
+
 export type CreatePresenterModel = (
   context: PresenterContext,
+  agent: BrowserModelsAgent,
 ) => PresenterModel;
