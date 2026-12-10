@@ -1,4 +1,10 @@
+import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';
 import type { HikeModelSetup } from './hikeModel';
 
-// Open /?presenter and add each capability during the walkthrough.
-export const presenterSetup: HikeModelSetup = {};
+export const presenterSetup: HikeModelSetup = {
+  chat: {
+    runtime: () => promptApiRuntime(),
+    prompt:
+      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',
+  },
+};
