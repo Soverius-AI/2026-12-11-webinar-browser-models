@@ -218,6 +218,14 @@ window.workshopPresenter = {
           copyLabel: 'Copy checkpoint',
         },
         {
+          label: 'CODE',
+          title: 'Add the passport upload',
+          body: 'In `src/components/BookingFeatures.tsx`, import `PassportOptions` and render it with the chat and the form’s existing passport callback.',
+          command:
+            "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return <PassportOptions chat={chat} apply={applyPassportData} />;\n}\n",
+          copyLabel: 'Copy BookingFeatures.tsx',
+        },
+        {
           label: 'DEMO',
           title: 'Upload and read the passport',
           body: 'Reload if needed, click **Load chat model**, open **Upload a passport photo instead**, select the specimen from the sidebar, then click **Read passport**.',
@@ -239,10 +247,20 @@ window.workshopPresenter = {
           pointAt: 'The image engine, the file input, and JSON parsing.',
           say: null,
         },
+        {
+          path: 'src/components/BookingFeatures.tsx',
+          diff: "@@ -1,11 +1,15 @@\n import type { PassportFields } from '../types';\n import type { BookingChat } from '../useBookingChat';\n+import { PassportOptions } from './PassportOptions';\n \n interface BookingFeaturesProps {\n   chat: BookingChat;\n   applyPassportData(fields: PassportFields): void;\n }\n \n-export function BookingFeatures(_props: BookingFeaturesProps) {\n-  return null;\n+export function BookingFeatures({\n+  chat,\n+  applyPassportData,\n+}: BookingFeaturesProps) {\n+  return <PassportOptions chat={chat} apply={applyPassportData} />;\n }\n",
+          after:
+            "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return <PassportOptions chat={chat} apply={applyPassportData} />;\n}\n",
+          purpose:
+            'The upload button, preview, and form updates are already implemented.',
+          pointAt: 'The PassportOptions import and JSX.',
+          say: null,
+        },
       ],
       prompts: [],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
+        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter and remove the added components from BookingFeatures.tsx. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
         "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
@@ -261,6 +279,14 @@ window.workshopPresenter = {
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent = ({ updateHike }: BookingContext) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content:\n      prompt +\n      '\\nSave only booking fields explicitly provided in the latest user message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates.',\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions = ({\n  registerTool,\n  updateHike,\n}) => {\n  const vision = new PromptApiEngine({ images: true });\n  const speech = new PromptApiEngine({ audio: true, languages: ['en'] });\n\n  return {\n    onChatLoaded(signal) {\n      registerTool(updateHike, signal);\n    },\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    loadVoice: (signal) => speech.load({ signal }),\n    async transcribe(clip, signal) {\n      let text = '';\n      for await (const chunk of speech.generate({\n        audio: [clip],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Transcribe the audio in English. Return only the spoken words.',\n          },\n        ],\n      }))\n        text += chunk;\n      return text.trim();\n    },\n    async unload() {\n      await Promise.all([vision.unload(), speech.unload()]);\n    },\n  };\n};\n",
           copyLabel: 'Copy checkpoint',
+        },
+        {
+          label: 'CODE',
+          title: 'Add the microphone controls',
+          body: 'In `src/components/BookingFeatures.tsx`, import `VoiceControls` and render it above the passport upload. Pass the same chat.',
+          command:
+            "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\nimport { VoiceControls } from './VoiceControls';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return (\n    <>\n      <VoiceControls chat={chat} />\n      <PassportOptions chat={chat} apply={applyPassportData} />\n    </>\n  );\n}\n",
+          copyLabel: 'Copy BookingFeatures.tsx',
         },
         {
           label: 'DEMO',
@@ -284,6 +310,16 @@ window.workshopPresenter = {
           pointAt: 'The audio engine and returned transcript.',
           say: null,
         },
+        {
+          path: 'src/components/BookingFeatures.tsx',
+          diff: "@@ -1,6 +1,7 @@\n import type { PassportFields } from '../types';\n import type { BookingChat } from '../useBookingChat';\n import { PassportOptions } from './PassportOptions';\n+import { VoiceControls } from './VoiceControls';\n \n interface BookingFeaturesProps {\n   chat: BookingChat;\n@@ -11,5 +12,10 @@\n   chat,\n   applyPassportData,\n }: BookingFeaturesProps) {\n-  return <PassportOptions chat={chat} apply={applyPassportData} />;\n+  return (\n+    <>\n+      <VoiceControls chat={chat} />\n+      <PassportOptions chat={chat} apply={applyPassportData} />\n+    </>\n+  );\n }\n",
+          after:
+            "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\nimport { VoiceControls } from './VoiceControls';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return (\n    <>\n      <VoiceControls chat={chat} />\n      <PassportOptions chat={chat} apply={applyPassportData} />\n    </>\n  );\n}\n",
+          purpose:
+            'The component handles microphone controls and passes transcribed text into the chat.',
+          pointAt: 'The VoiceControls import and JSX.',
+          say: null,
+        },
       ],
       prompts: [
         {
@@ -296,7 +332,7 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
+        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter and remove the added components from BookingFeatures.tsx. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
       recoveryCommand:
         "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
