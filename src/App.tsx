@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import { BookingAssistant } from './components/BookingAssistant';
 import { BookingFeatures } from './components/BookingFeatures';
 import { RegistrationForm } from './components/RegistrationForm';
-import { useBookingChat } from './useBookingChat';
+import type { BookingChatOptions } from './useBookingChat';
 
 const sampleCertificate = {
   holder: 'Alex Berger',
@@ -86,7 +86,7 @@ function hikeStatus(
 export function App({
   createAgent,
   bindActions,
-}: Pick<Parameters<typeof useBookingChat>[0], 'createAgent' | 'bindActions'>) {
+}: Pick<BookingChatOptions, 'createAgent' | 'bindActions'>) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -203,19 +203,23 @@ export function App({
     setReviewed(true);
   });
 
-  const chat = useBookingChat({
-    createAgent,
-    bindActions,
-    readState,
-    applyFormUpdate,
-    chooseRoute: (route) => update({ route }),
-  });
-
   return (
     <div className="layout">
       <div className="chat-column">
-        <BookingAssistant {...chat.assistant} />
-        <BookingFeatures chat={chat} applyPassportData={applyPassportData} />
+        <BookingAssistant
+          createAgent={createAgent}
+          bindActions={bindActions}
+          readState={readState}
+          applyFormUpdate={applyFormUpdate}
+          chooseRoute={(route) => update({ route })}
+        >
+          {(chat) => (
+            <BookingFeatures
+              chat={chat}
+              applyPassportData={applyPassportData}
+            />
+          )}
+        </BookingAssistant>
       </div>
       <RegistrationForm
         route={form.route}
