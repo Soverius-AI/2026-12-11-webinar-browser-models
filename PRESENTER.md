@@ -14,6 +14,8 @@ Each branch contains the themed app, the [presenter desk](/presenter/index.html)
 | 03 · Image processing    | `presenter/03-image-processing`    |
 | 04 · Voice transcription | `presenter/04-voice-transcription` |
 
+In the starter, type and send a message to show the chat UI before you add a model. The message appears in the transcript.
+
 ## 1. Load a model and send a prompt
 
 Add this import and replace the empty setup object.

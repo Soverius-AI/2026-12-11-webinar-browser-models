@@ -16,7 +16,7 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Keep the finished demo ready in a second tab.',
+          body: 'Start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Send a message to show it in the transcript before connecting the model. Keep the finished demo ready in a second tab.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },

@@ -96,6 +96,7 @@ export function App({ setup }: { setup?: HikeModelSetup }) {
       },
     });
   const form = watch();
+  const chatOnly = setup !== undefined && !setup.chat;
   const [certificate, setCertificate] = useState<TrainingCertificate | null>(
     null,
   );
@@ -211,7 +212,7 @@ export function App({ setup }: { setup?: HikeModelSetup }) {
         />
         <h1>Guided hikes in the Alps</h1>
       </header>
-      <div className="layout">
+      <div className={chatOnly ? undefined : 'layout'}>
         <HikeAssistant
           setup={setup}
           readState={readState}
@@ -220,22 +221,24 @@ export function App({ setup }: { setup?: HikeModelSetup }) {
           chooseRoute={(route) => update({ route })}
           applyPassportData={applyPassportData}
         />
-        <RegistrationForm
-          route={form.route}
-          register={register}
-          highlighted={highlighted}
-          onEdit={() => setReviewed(false)}
-          review={review}
-          reviewed={reviewed}
-          passportDataReceived={passportDataReceived}
-          minor={minor}
-          summit={summit}
-          dateError={dateError}
-          showCertificate={showCertificate}
-          certificate={certificate}
-          certificateError={certificateError}
-          loadSampleCertificate={loadSampleCertificate}
-        />
+        {!chatOnly && (
+          <RegistrationForm
+            route={form.route}
+            register={register}
+            highlighted={highlighted}
+            onEdit={() => setReviewed(false)}
+            review={review}
+            reviewed={reviewed}
+            passportDataReceived={passportDataReceived}
+            minor={minor}
+            summit={summit}
+            dateError={dateError}
+            showCertificate={showCertificate}
+            certificate={certificate}
+            certificateError={certificateError}
+            loadSampleCertificate={loadSampleCertificate}
+          />
+        )}
       </div>
     </main>
   );
