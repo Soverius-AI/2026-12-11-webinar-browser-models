@@ -14,6 +14,12 @@ Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add
 
 Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeModel.ts`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
+### Show it in Safari
+
+Add `transformersRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses SmolLM2 with the WASM backend. Open the same localhost URL in Safari, click **Load chat model**, and show **Transformers.js** in the debugger. Ask the same route question. The browser downloads model weights on first use, so rehearse in Safari on the same localhost URL before the webinar.
+
+Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
+
 ## 2. Register the form tool
 
 Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` in `onChatLoaded()` to expose the tool through WebMCP when available. Add a short tool instruction to the system prompt. The app supplies the latest form state with the request.

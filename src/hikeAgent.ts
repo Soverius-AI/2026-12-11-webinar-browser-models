@@ -3,6 +3,7 @@ import {
   PromptApiEngine,
   promptApiRuntime,
 } from '@soverius-ai/browser-models/prompt-api';
+import { transformersRuntime } from '@soverius-ai/browser-models/transformers';
 import type { BindBookingActions, BookingContext } from './hikeModel';
 
 const prompt =
@@ -10,7 +11,14 @@ const prompt =
 
 export const createAgent = ({ updateHike }: BookingContext) => {
   const agent = new BrowserModelsAgent({
-    runtimes: [promptApiRuntime()],
+    runtimes: [
+      promptApiRuntime(),
+      transformersRuntime('onnx-community/SmolLM2-360M-Instruct-ONNX', {
+        device: 'wasm',
+        dtype: 'q4',
+        maxNewTokens: 96,
+      }),
+    ],
     localTools: [updateHike],
     maxSteps: 3,
   });
