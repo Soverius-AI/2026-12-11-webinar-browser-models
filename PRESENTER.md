@@ -20,6 +20,10 @@ Add `transformersRuntime()` after `promptApiRuntime()` in the same `runtimes` ar
 
 Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
 
+### Inspect in-page AG-UI events
+
+Add `useEffect(() => agent.connectDevtools(), [agent])` inside `useBrowserAgent`. The effect subscribes to the agent and uses the returned cleanup function. Use the Console listener in the presenter desk to show events from a local chat run. The installed Chrome inspector captures AG-UI network streams.
+
 ## 2. Register the form tool
 
 Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` in `onChatLoaded()` to expose the tool through WebMCP when available. Add a short tool instruction to the system prompt. The app supplies the latest form state with the request.
