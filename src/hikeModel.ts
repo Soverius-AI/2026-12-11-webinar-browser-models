@@ -287,6 +287,7 @@ export function createHikeModel({
       await run(trace, async () => {
         const result = await agent.prepare({ download: true, signal });
         if (!result.ready) throw new Error('The chat model is unavailable.');
+        trace.engineId = agent.engine().id;
         actions.onChatLoaded?.(signal);
       });
     }
@@ -300,6 +301,7 @@ export function createHikeModel({
       if (agent.isRunning) throw new Error('Wait for the current reply.');
       const trace = startTrace('chat', `Booking turn ${++chatNumber}`);
       trace.ready = true;
+      trace.engineId = agent.engine().id;
       for (const entry of agent.messages) {
         if (entry.role === 'system') record(trace, 'system', entry.content);
       }
