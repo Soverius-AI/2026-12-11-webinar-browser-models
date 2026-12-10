@@ -28,7 +28,7 @@ window.workshopPresenter = {
         {
           label: 'CHECK',
           title: 'Warm up the Safari fallback',
-          body: 'Before the webinar, load the Basic chat solution once in Safari using the same localhost URL. The first run downloads Qwen3. Confirm the chat header shows WebLLM and send one question before going back to the starter.',
+          body: 'Before the webinar, load the Basic chat solution once in Safari using the same localhost URL. The first run downloads Qwen3. Send a question and wait for the reply before going back to the starter.',
         },
         {
           label: 'SAY',
@@ -89,7 +89,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Run the same chat in Safari',
-          body: 'Open the same localhost URL in Safari. Click **Load chat model** and point to **WebLLM** in the chat header. Ask **Which hike is easier?**. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
+          body: 'Open the same localhost URL in Safari. Click **Load chat model**, then ask **Which hike is easier?**. Show the reply in chat. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
         },
         {
           label: 'CODE',

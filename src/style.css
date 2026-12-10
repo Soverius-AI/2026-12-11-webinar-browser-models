@@ -463,13 +463,6 @@ main {
   }
 }
 
-.runtime-label {
-  margin-left: auto;
-  color: #34527d;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
 @keyframes field-filled {
   0% {
     background-color: #e9f4ff;

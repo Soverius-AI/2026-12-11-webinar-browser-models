@@ -14,20 +14,11 @@ export function BookingAssistant({
   sendText,
   status,
 }: BookingChat['assistant']) {
-  const engineId = ready ? agent.engine().id : undefined;
-  const runtime =
-    engineId === 'prompt-api'
-      ? 'Prompt API'
-      : engineId?.startsWith('web-llm:')
-        ? 'WebLLM'
-        : engineId;
-
   return (
     <section className="card chat-panel" aria-label="Assistant">
       <div className="assistant-heading">
         <span aria-hidden="true">✦</span>
         <h2>Hike assistant</h2>
-        {runtime && <small className="runtime-label">{runtime}</small>}
       </div>
       {!ready && (
         <button
