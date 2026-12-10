@@ -59,39 +59,3 @@ export interface PassportPreview {
   url: string;
   label: string;
 }
-
-export type DebugBadgeKind =
-  'system' | 'user' | 'assistant' | 'tool' | 'register';
-
-export interface DebugEvent {
-  id: string;
-  kind: DebugBadgeKind;
-  at: number;
-  finishedAt?: number;
-  /** Tool name, or a short label for the row. */
-  title?: string;
-  body: string;
-  tokens?: number;
-  meta?: string;
-}
-
-export interface AgentDebugInfo {
-  id: string;
-  kind: 'chat' | 'speech' | 'passport' | 'tools';
-  label: string;
-  ready: boolean;
-  active: boolean;
-  error?: string;
-  session?: number;
-  sessionReason?: string;
-  engineId?: string;
-  contextWindow?: number;
-  promptTokens?: number;
-  events: DebugEvent[];
-  createdAt: number;
-  updatedAt?: number;
-}
-
-export interface HikeDebugState {
-  agents: AgentDebugInfo[];
-}
