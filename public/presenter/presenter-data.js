@@ -16,7 +16,7 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Check out `presenter/00-starter` and start the dev server. Open the plain Vite URL and `src/hikeAgent.ts`. Send a message to show the transcript. Point out the system prompt already in the file.',
+          body: 'Check out `presenter/00-starter` and start the dev server. Open the plain Vite URL and `src/hikeAgent.ts`. Type into the message box. Point out the prewritten system prompt and the empty agent factory.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },
@@ -76,7 +76,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Show the retained conversation',
-          body: 'Open `src/assistant.tsx` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
+          body: 'Open `src/hikeModel.ts` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
         },
       ],
       files: [

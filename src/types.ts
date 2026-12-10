@@ -55,12 +55,6 @@ export type FormUpdateTool = Omit<
   ): Promise<FormToolResult | { error: string }>;
 };
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-}
-
 export interface PassportPreview {
   url: string;
   label: string;

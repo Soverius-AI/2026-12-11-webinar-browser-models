@@ -1,10 +1,8 @@
 import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import type { LocalTool } from '@soverius-ai/browser-models';
 import { z } from 'zod';
-import type { RunTextReply } from './assistant';
 import type {
   AgentDebugInfo,
-  ChatMessage,
   DebugEvent,
   FormState,
   FormToolResult,
@@ -293,19 +291,19 @@ export function createHikeModel({
       });
     }
 
-    async function traceTurn(
-      userMessage: ChatMessage,
+    async function sendMessage(
+      content: string,
       signal: AbortSignal,
-      notification: boolean,
-      request: RunTextReply,
+      { visible = true, notification = false } = {},
     ) {
       signal.throwIfAborted();
+      if (agent.isRunning) throw new Error('Wait for the current reply.');
       const trace = startTrace('chat', `Booking turn ${++chatNumber}`);
       trace.ready = true;
       for (const entry of agent.messages) {
         if (entry.role === 'system') record(trace, 'system', entry.content);
       }
-      record(trace, 'user', userMessage.content);
+      record(trace, 'user', content);
       activeChat = trace;
       appChange = notification;
       try {
@@ -319,8 +317,30 @@ export function createHikeModel({
                   },
                 ]
               : undefined;
-          const answer = await request(context);
+          agent.addMessage({
+            id: crypto.randomUUID(),
+            role: 'user',
+            content,
+            metadata: { hideFromChat: !visible },
+          });
+          let failure: string | undefined;
+          const { newMessages } = await agent.runAgent(
+            { context },
+            {
+              onRunErrorEvent: ({ event }) => {
+                failure = event.message;
+              },
+            },
+          );
           signal.throwIfAborted();
+          if (failure) throw new Error(failure);
+          const answer = newMessages
+            .filter((entry) => entry.role === 'assistant')
+            .map((entry) => entry.content?.trim())
+            .filter(Boolean)
+            .at(-1);
+          if (!answer)
+            throw new Error('The model returned no response. Try again.');
           record(trace, 'assistant', answer);
           return answer;
         });
@@ -352,7 +372,6 @@ export function createHikeModel({
           fields,
           formToolResult(applyPassportData(fields)),
         );
-        return fields;
       });
     }
 
@@ -389,7 +408,7 @@ export function createHikeModel({
 
     return {
       prepareChat,
-      traceTurn,
+      sendMessage,
       hasTools: () => registrations.size > 0,
       canReadPassport: Boolean(actions.readPassport),
       readPassport,
