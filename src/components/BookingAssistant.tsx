@@ -1,6 +1,10 @@
 import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { useEffect, useState } from 'react';
-import { HikeAssistant, useTextReplies } from '../assistant';
+import {
+  HikeAssistant,
+  sendAgentMessage,
+  useAgentMessages,
+} from '../assistant';
 import { createHikeModel } from '../hikeModel';
 import type {
   BindBookingActions,
@@ -45,23 +49,36 @@ export function BookingAssistant({
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
 
-  const chat = useTextReplies(agent, (message, notification, run) =>
-    model.traceTurn(message, signal, notification, run),
-  );
+  const messages = useAgentMessages(agent);
+  const pending = agent.isRunning;
+
+  function send(
+    content: string,
+    { visible = true, notification = false } = {},
+  ) {
+    const message = {
+      id: crypto.randomUUID(),
+      role: 'user' as const,
+      content,
+      metadata: { hideFromChat: !visible },
+    };
+    return model.traceTurn(message, signal, notification, (context) =>
+      sendAgentMessage(agent, message, context),
+    );
+  }
   const voice = useVoiceChat({
     enabled: model.canTranscribe,
     signal,
     prepare: model.prepareVoice,
     transcribe: model.transcribe,
-    send: chat.send,
+    send,
   });
 
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const [status, setStatus] = useState('');
-  const actionsDisabled =
-    busy || chat.pending || (voice.busy && !voice.recording);
+  const actionsDisabled = busy || pending || (voice.busy && !voice.recording);
 
   useEffect(() => {
     return () => {
@@ -92,7 +109,7 @@ export function BookingAssistant({
     setStatus('');
     try {
       const name = route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';
-      const answer = await chat.send(`Select route: ${name}`, {
+      const answer = await send(`Select route: ${name}`, {
         notification: true,
       });
       if (voiceMode) {
@@ -152,7 +169,7 @@ export function BookingAssistant({
           <RouteSuggestions chooseRoute={selectRoute} />
         )}
         {ready && voiceMode && (
-          <VoiceControls voice={voice} disabled={busy || chat.pending} />
+          <VoiceControls voice={voice} disabled={busy || pending} />
         )}
         {status && (
           <p className="status" role="status">
@@ -165,9 +182,9 @@ export function BookingAssistant({
           </p>
         )}
         <HikeAssistant
-          messages={chat.messages}
-          send={chat.send}
-          pending={chat.pending}
+          messages={messages}
+          send={send}
+          pending={pending}
           disabled={busy || voice.busy}
           showComposer={ready && !voiceMode}
         />
@@ -182,7 +199,7 @@ export function BookingAssistant({
             }}
             read={(file) => model.readPassport(file, signal)}
             onSaved={async () => {
-              const answer = await chat.send(
+              const answer = await send(
                 'The passport photo was read and its details were saved in the form.',
                 { visible: false, notification: true },
               );
@@ -191,7 +208,13 @@ export function BookingAssistant({
                 await voice.resume();
               }
             }}
-            addReply={chat.addReply}
+            addReply={(content) =>
+              agent.addMessage({
+                id: crypto.randomUUID(),
+                role: 'assistant',
+                content,
+              })
+            }
           />
         )}
       </section>

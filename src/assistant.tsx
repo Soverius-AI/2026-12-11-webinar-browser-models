@@ -1,5 +1,5 @@
 import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Conversation } from './components/Conversation';
 import type { ChatMessage } from './types';
@@ -10,78 +10,58 @@ export type RunTextReply = (
   >['context'],
 ) => Promise<string>;
 
-type TraceTurn = (
-  message: ChatMessage,
-  notification: boolean,
-  run: RunTextReply,
-) => Promise<string>;
+export function useAgentMessages(agent: BrowserModelsAgent) {
+  const [, refresh] = useReducer((version: number) => version + 1, 0);
 
-export function useTextReplies(
-  agent?: BrowserModelsAgent,
-  traceTurn?: TraceTurn,
+  useEffect(() => {
+    const subscription = agent.subscribe({
+      onMessagesChanged: refresh,
+      onRunInitialized: refresh,
+      onRunFinalized: refresh,
+    });
+    refresh();
+    return () => subscription.unsubscribe();
+  }, [agent]);
+
+  return agent.messages.filter(
+    (entry): entry is typeof entry & ChatMessage =>
+      (entry.role === 'user' ||
+        (entry.role === 'assistant' && !entry.toolCalls?.length)) &&
+      typeof entry.content === 'string' &&
+      Boolean(entry.content.trim()) &&
+      entry.metadata?.hideFromChat !== true,
+  );
+}
+
+export async function sendAgentMessage(
+  agent: BrowserModelsAgent,
+  message: Extract<BrowserModelsAgent['messages'][number], { role: 'user' }>,
+  context?: Parameters<RunTextReply>[0],
 ) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [pending, setPending] = useState(false);
+  agent.addMessage(message);
+  let failure: string | undefined;
+  const { newMessages } = await agent.runAgent(
+    { context },
+    {
+      onRunErrorEvent: ({ event }) => {
+        failure = event.message;
+      },
+    },
+  );
+  if (failure) throw new Error(failure);
 
-  function append(role: ChatMessage['role'], content: string) {
-    const entry = { id: crypto.randomUUID(), role, content };
-    setMessages((current) => [...current, entry]);
-    return entry;
-  }
-
-  async function send(
-    text: string,
-    { visible = true, notification = false } = {},
-  ) {
-    const user = visible
-      ? append('user', text)
-      : { id: crypto.randomUUID(), role: 'user' as const, content: text };
-    if (!agent) return '';
-    setPending(true);
-    try {
-      const run: RunTextReply = async (context) => {
-        agent.addMessage(user);
-        let failure: string | undefined;
-        const { newMessages } = await agent.runAgent(
-          { context },
-          {
-            onRunErrorEvent: ({ event }) => {
-              failure = event.message;
-            },
-          },
-        );
-        if (failure) throw new Error(failure);
-
-        const answer = newMessages
-          .filter((entry) => entry.role === 'assistant')
-          .map((entry) => entry.content?.trim())
-          .filter(Boolean)
-          .at(-1);
-        if (!answer)
-          throw new Error('The model returned no response. Try again.');
-        return answer;
-      };
-      const answer = await (traceTurn
-        ? traceTurn(user, notification, run)
-        : run());
-      append('assistant', answer);
-      return answer;
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return {
-    messages,
-    pending,
-    send,
-    addReply: (text: string) => append('assistant', text),
-  };
+  const answer = newMessages
+    .filter((entry) => entry.role === 'assistant')
+    .map((entry) => entry.content?.trim())
+    .filter(Boolean)
+    .at(-1);
+  if (!answer) throw new Error('The model returned no response. Try again.');
+  return answer;
 }
 
 interface HikeAssistantProps {
   messages: ChatMessage[];
-  send(text: string): Promise<string>;
+  send(text: string): void | Promise<string>;
   pending: boolean;
   disabled?: boolean;
   showComposer?: boolean;

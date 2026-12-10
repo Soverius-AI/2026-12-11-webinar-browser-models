@@ -76,7 +76,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Show the retained conversation',
-          body: 'Open `src/assistant.tsx` to show the `addMessage()` and `runAgent()` calls. Ask the follow-up without repeating the route name.',
+          body: 'Open `src/assistant.tsx` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
         },
       ],
       files: [
