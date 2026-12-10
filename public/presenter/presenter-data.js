@@ -28,7 +28,7 @@ window.workshopPresenter = {
         {
           label: 'CHECK',
           title: 'Warm up the Safari fallback',
-          body: 'Before the webinar, load the Basic chat solution once in Safari using the same localhost URL. The first run downloads Qwen3. Confirm the debugger shows WebLLM and send one question before going back to the starter.',
+          body: 'Before the webinar, load the Basic chat solution once in Safari using the same localhost URL. The first run downloads Qwen3. Confirm the chat header shows WebLLM and send one question before going back to the starter.',
         },
         {
           label: 'SAY',
@@ -89,7 +89,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Run the same chat in Safari',
-          body: 'Open the same localhost URL in Safari. Click **Load chat model** and point to **WebLLM** in the debugger. Ask **Which hike is easier?**. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
+          body: 'Open the same localhost URL in Safari. Click **Load chat model** and point to **WebLLM** in the chat header. Ask **Which hike is easier?**. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
         },
         {
           label: 'CODE',
@@ -127,7 +127,7 @@ window.workshopPresenter = {
           expected:
             'The model names the Scenic Valley Walk as the easier route.',
           inspect:
-            'Show the system prompt, the user message, and the reply in the debugger.',
+            'Point to the system prompt in the editor, then the user message and reply in chat.',
         },
         {
           title: 'Follow up using conversation history',
@@ -167,7 +167,7 @@ window.workshopPresenter = {
         {
           label: 'EXPLAIN',
           title: 'Show the tool result',
-          body: 'Expand the latest debugger trace and show the tool arguments and its returned form state. Tool registration shows both the local agent binding and WebMCP exposure where available.',
+          body: 'Point to the populated fields in the editable registration form. In the editor, show how localTools gives the agent access to the tool and registerTool exposes it through WebMCP when available.',
         },
       ],
       files: [
@@ -188,8 +188,7 @@ window.workshopPresenter = {
           prompt: 'My name is Alex Berger. I was born on June 15, 2009.',
           before: 'Check that the name and birth date fields are empty.',
           expected: 'Given name, surname, and birth date are saved.',
-          inspect:
-            'Open update_hike in the debugger and show the actual fields.',
+          inspect: 'Point to the highlighted name and birth date fields.',
         },
       ],
       recovery:
@@ -226,7 +225,7 @@ window.workshopPresenter = {
         {
           label: 'SHOW',
           title: 'Show the image and extracted fields',
-          body: 'Point to the image preview, then the three filled fields and the passport trace. The sample shortcut applies fixture values, so use the file picker when demonstrating the image model.',
+          body: 'Point to the image preview, then the three filled fields. The sample shortcut applies fixture values, so use the file picker when demonstrating the image model.',
         },
       ],
       files: [
@@ -271,7 +270,7 @@ window.workshopPresenter = {
         {
           label: 'SHOW',
           title: 'Follow the transcript into chat',
-          body: 'Show the user message and the speech trace. The transcript enters the same chat path as typed input. End here.',
+          body: 'Show the transcribed user message and the assistant’s reply. The transcript enters the same chat path as typed input. End here.',
         },
       ],
       files: [
@@ -293,7 +292,7 @@ window.workshopPresenter = {
           before: 'Wait for Listening… before speaking.',
           expected:
             'The transcript appears as a user message and the model answers.',
-          inspect: 'Show the speech trace and then the booking turn.',
+          inspect: 'Point to the transcribed message and reply in chat.',
         },
       ],
       recovery:

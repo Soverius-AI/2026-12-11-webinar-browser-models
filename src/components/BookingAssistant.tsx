@@ -7,10 +7,9 @@ import type {
   BookingContext,
   HikeModelOptions,
 } from '../hikeModel';
-import type { HikeDebugState, Route } from '../types';
+import type { Route } from '../types';
 import { useBrowserAgent } from '../useBrowserAgent';
 import { useVoiceChat } from '../useVoiceChat';
-import { AgentDebugPanel } from './AgentDebugPanel';
 import { Conversation } from './Conversation';
 import { PassportOptions } from './PassportOptions';
 import { RouteSuggestions } from './RouteSuggestions';
@@ -30,13 +29,11 @@ export function BookingAssistant({
   applyPassportData,
   chooseRoute,
 }: BookingAssistantProps) {
-  const [debug, setDebug] = useState<HikeDebugState>({ agents: [] });
   const [booking] = useState(() =>
     createHikeModel({
       readState,
       applyFormUpdate,
       applyPassportData,
-      onDebugChange: setDebug,
     }),
   );
   const agent = useBrowserAgent(() => createAgent(booking.context));
@@ -61,6 +58,13 @@ export function BookingAssistant({
   });
 
   const [ready, setReady] = useState(false);
+  const engineId = ready ? agent.engine().id : undefined;
+  const runtime =
+    engineId === 'prompt-api'
+      ? 'Prompt API'
+      : engineId?.startsWith('web-llm:')
+        ? 'WebLLM'
+        : engineId;
   const [busy, setBusy] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const [status, setStatus] = useState('');
@@ -110,106 +114,99 @@ export function BookingAssistant({
   }
 
   return (
-    <div className="assistant-stack">
-      <section className="card chat-panel" aria-label="Assistant">
-        <div className="assistant-heading">
-          <span aria-hidden="true">✦</span>
-          <h2>Hike assistant</h2>
-        </div>
-        {model.canTranscribe && (
-          <div className="mode-toggle" role="group" aria-label="Chat mode">
-            <button
-              type="button"
-              className={!voiceMode ? 'mode-active' : undefined}
-              aria-pressed={!voiceMode}
-              disabled={actionsDisabled}
-              onClick={() => {
-                voice.pause('');
-                setVoiceMode(false);
-              }}
-            >
-              Text
-            </button>
-            <button
-              type="button"
-              className={voiceMode ? 'mode-active' : undefined}
-              aria-pressed={voiceMode}
-              disabled={actionsDisabled}
-              onClick={() => setVoiceMode(true)}
-            >
-              Voice
-            </button>
-          </div>
-        )}
-        {!ready && (
+    <section className="card chat-panel" aria-label="Assistant">
+      <div className="assistant-heading">
+        <span aria-hidden="true">✦</span>
+        <h2>Hike assistant</h2>
+        {runtime && <small className="runtime-label">{runtime}</small>}
+      </div>
+      {model.canTranscribe && (
+        <div className="mode-toggle" role="group" aria-label="Chat mode">
           <button
             type="button"
-            className="voice-primary"
-            disabled={busy}
-            onClick={prepareChat}
-          >
-            Load chat model
-          </button>
-        )}
-        {ready && model.hasTools() && (
-          <RouteSuggestions chooseRoute={selectRoute} />
-        )}
-        {ready && voiceMode && (
-          <VoiceControls voice={voice} disabled={busy || pending} />
-        )}
-        {status && (
-          <p className="status" role="status">
-            {status}
-          </p>
-        )}
-        {voiceMode && voice.status && (
-          <p className="status" role="status">
-            {voice.status}
-          </p>
-        )}
-        {pending && (
-          <p className="status" role="status">
-            Waiting for reply…
-          </p>
-        )}
-        <Conversation agent={agent} />
-        {ready && !voiceMode && (
-          <HikeAssistant
-            disabled={busy || pending || voice.busy}
-            send={(text) => {
-              setStatus('');
-              void send(text).catch((error: unknown) =>
-                setStatus(
-                  error instanceof Error ? error.message : String(error),
-                ),
-              );
-            }}
-          />
-        )}
-        {ready && model.canReadPassport && (
-          <PassportOptions
+            className={!voiceMode ? 'mode-active' : undefined}
+            aria-pressed={!voiceMode}
             disabled={actionsDisabled}
-            pauseVoice={() => voice.pause('')}
-            setBusy={setBusy}
-            loadSample={(fields) => {
-              applyPassportData(fields);
-              model.recordSamplePassport(fields);
+            onClick={() => {
+              voice.pause('');
+              setVoiceMode(false);
             }}
-            read={(file) => model.readPassport(file, signal)}
-            onSaved={async () => {
-              const answer = await send(
-                'The passport photo was read and its details were saved in the form.',
-                { visible: false, notification: true },
-              );
-              if (voiceMode) {
-                await voice.play(answer);
-                await voice.resume();
-              }
-            }}
-          />
-        )}
-      </section>
-      <AgentDebugPanel debug={debug} />
-    </div>
+          >
+            Text
+          </button>
+          <button
+            type="button"
+            className={voiceMode ? 'mode-active' : undefined}
+            aria-pressed={voiceMode}
+            disabled={actionsDisabled}
+            onClick={() => setVoiceMode(true)}
+          >
+            Voice
+          </button>
+        </div>
+      )}
+      {!ready && (
+        <button
+          type="button"
+          className="voice-primary"
+          disabled={busy}
+          onClick={prepareChat}
+        >
+          Load chat model
+        </button>
+      )}
+      {ready && model.hasTools() && (
+        <RouteSuggestions chooseRoute={selectRoute} />
+      )}
+      {ready && voiceMode && (
+        <VoiceControls voice={voice} disabled={busy || pending} />
+      )}
+      {status && (
+        <p className="status" role="status">
+          {status}
+        </p>
+      )}
+      {voiceMode && voice.status && (
+        <p className="status" role="status">
+          {voice.status}
+        </p>
+      )}
+      {pending && (
+        <p className="status" role="status">
+          Waiting for reply…
+        </p>
+      )}
+      <Conversation agent={agent} />
+      {ready && !voiceMode && (
+        <HikeAssistant
+          disabled={busy || pending || voice.busy}
+          send={(text) => {
+            setStatus('');
+            void send(text).catch((error: unknown) =>
+              setStatus(error instanceof Error ? error.message : String(error)),
+            );
+          }}
+        />
+      )}
+      {ready && model.canReadPassport && (
+        <PassportOptions
+          disabled={actionsDisabled}
+          pauseVoice={() => voice.pause('')}
+          setBusy={setBusy}
+          loadSample={applyPassportData}
+          read={(file) => model.readPassport(file, signal)}
+          onSaved={async () => {
+            const answer = await send(
+              'The passport photo was read and its details were saved in the form.',
+              { visible: false, notification: true },
+            );
+            if (voiceMode) {
+              await voice.play(answer);
+              await voice.resume();
+            }
+          }}
+        />
+      )}
+    </section>
   );
 }
