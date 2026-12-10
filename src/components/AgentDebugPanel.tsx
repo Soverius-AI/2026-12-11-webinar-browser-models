@@ -12,8 +12,8 @@ export function AgentDebugPanel({ debug }: { debug: HikeDebugState }) {
   const runtime =
     engine === 'prompt-api'
       ? 'Prompt API'
-      : engine?.startsWith('transformers:')
-        ? 'Transformers.js'
+      : engine?.startsWith('web-llm:')
+        ? 'WebLLM'
         : engine;
   const modelStatus = booking?.ready
     ? ['Booking model ready', runtime].filter(Boolean).join(' · ')
