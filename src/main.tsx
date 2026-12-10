@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { StarterChat } from './components/StarterChat';
-import { createAgent, createPresenterModel } from './presenter';
+import { createAgent, createPresenterModel } from './hikeAgent';
 import './style.css';
 
 const BookingApp = lazy(() =>
