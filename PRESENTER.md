@@ -12,7 +12,7 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. The `useBrowserAgent` hook keeps the instance mounted. Click **Load chat model** to prepare it.
 
-Open `src/assistant.tsx` and show how sending a message calls `agent.addMessage()` and then `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history.
+Open `src/assistant.tsx` and show how sending a message calls `agent.addMessage()` and then `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
 ## 2. Register the form tool
 
