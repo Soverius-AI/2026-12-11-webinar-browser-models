@@ -1,11 +1,12 @@
+import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { useEffect, useState } from 'react';
 import { HikeAssistant, useTextReplies } from '../assistant';
 import { createHikeModel } from '../hikeModel';
-import type { HikeModelOptions } from '../hikeModel';
 import type {
-  CreatePresenterAgent,
-  CreatePresenterModel,
-} from '../presenterModel';
+  BindBookingActions,
+  BookingContext,
+  HikeModelOptions,
+} from '../hikeModel';
 import type { HikeDebugState, Route } from '../types';
 import { useBrowserAgent } from '../useBrowserAgent';
 import { useVoiceChat } from '../useVoiceChat';
@@ -15,14 +16,14 @@ import { RouteSuggestions } from './RouteSuggestions';
 import { VoiceControls } from './VoiceControls';
 
 interface BookingAssistantProps extends HikeModelOptions {
-  createAgent: CreatePresenterAgent;
-  createModel: CreatePresenterModel;
+  createAgent(context: BookingContext): BrowserModelsAgent;
+  bindActions: BindBookingActions;
   chooseRoute(route: Route): void;
 }
 
 export function BookingAssistant({
   createAgent,
-  createModel,
+  bindActions,
   readState,
   applyFormUpdate,
   applyPassportData,
@@ -37,9 +38,9 @@ export function BookingAssistant({
       onDebugChange: setDebug,
     }),
   );
-  const agent = useBrowserAgent(createAgent, booking.context);
+  const agent = useBrowserAgent(() => createAgent(booking.context));
   const [model] = useState(() =>
-    booking.connect(createModel(booking.context, agent)),
+    booking.connect(bindActions(booking.context, agent)),
   );
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
