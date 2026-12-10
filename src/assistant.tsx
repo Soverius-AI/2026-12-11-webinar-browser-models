@@ -164,14 +164,14 @@ export function HikeAssistant({
     const controller = new AbortController();
     lifetime.current = controller;
     model.registerTools(controller.signal);
-    window.speechSynthesis?.getVoices();
+    if (!setup || setup.voice) window.speechSynthesis?.getVoices();
     return () => {
       controller.abort();
       capture.current?.release();
       void model.unload().catch(() => {});
       window.speechSynthesis?.cancel();
     };
-  }, [model]);
+  }, [model, setup]);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -521,7 +521,7 @@ export function HikeAssistant({
             </button>
           </div>
         )}
-        {setup && !ready ? (
+        {setup?.chat && !ready ? (
           <button
             type="button"
             className="voice-primary"

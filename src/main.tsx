@@ -1,9 +1,34 @@
+import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { StarterChat } from './components/StarterChat';
 import { presenterSetup } from './presenter';
 import './style.css';
 
+const BookingApp = lazy(() =>
+  import('./App').then(({ App }) => ({ default: App })),
+);
+
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing app root element.');
-const presenter = new URLSearchParams(location.search).has('presenter');
-createRoot(root).render(<App setup={presenter ? presenterSetup : undefined} />);
+
+createRoot(root).render(
+  <main>
+    <header className="hero">
+      <img
+        className="hero-logo"
+        src="/presenter/soverius-ai-logo.png"
+        alt="Soverius AI"
+        width={2560}
+        height={736}
+      />
+      <h1>Guided hikes in the Alps</h1>
+    </header>
+    <Suspense>
+      {presenterSetup.chat ? (
+        <BookingApp setup={presenterSetup} />
+      ) : (
+        <StarterChat />
+      )}
+    </Suspense>
+  </main>,
+);
