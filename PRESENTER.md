@@ -1,10 +1,10 @@
 # Guided hike live-coding walkthrough
 
-Run `npm run dev` and open the URL Vite prints in desktop Chrome. Edit only `src/presenter.ts` during the walkthrough. Starting with Basic chat, reload the presenter tab after each edit if Vite has not refreshed it, then click **Load chat model**. The registration resets on reload, so each section can start with an empty form.
+Check out `presenter/00-starter`. Run `npm run dev` and open the URL Vite prints in desktop Chrome. Edit only `src/presenter.ts` during the walkthrough. Starting with Basic chat, reload the presenter tab after each edit if Vite has not refreshed it, then click **Load chat model**. The registration resets on reload, so each section can start with an empty form.
 
 ## Solution branches
 
-Each branch contains the themed app, the [presenter desk](/presenter/index.html), and the cumulative code for its checkpoint. Use the starter for live coding. Use a solution branch to rehearse or recover a step from a clean checkout.
+Each branch runs its checkpoint at the same plain URL. The [presenter desk](/presenter/index.html) shows the matching code and branch. Use the starter for live coding. Use a solution branch to rehearse or recover a step from a clean checkout.
 
 | Desk checkpoint          | Branch                             |
 | ------------------------ | ---------------------------------- |

@@ -10,7 +10,6 @@ const BookingApp = lazy(() =>
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing app root element.');
-const finishedDemo = new URLSearchParams(location.search).has('demo');
 
 createRoot(root).render(
   <main>
@@ -25,8 +24,8 @@ createRoot(root).render(
       <h1>Guided hikes in the Alps</h1>
     </header>
     <Suspense>
-      {finishedDemo || presenterSetup.chat ? (
-        <BookingApp setup={finishedDemo ? undefined : presenterSetup} />
+      {presenterSetup.chat ? (
+        <BookingApp setup={presenterSetup} />
       ) : (
         <StarterChat />
       )}

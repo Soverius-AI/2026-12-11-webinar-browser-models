@@ -1,4 +1,4 @@
 import type { HikeModelSetup } from './hikeModel';
 
-// Open /?presenter and add each capability during the walkthrough.
+// Add each capability here during the walkthrough.
 export const presenterSetup: HikeModelSetup = {};
