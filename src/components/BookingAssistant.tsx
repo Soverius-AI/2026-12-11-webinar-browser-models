@@ -17,7 +17,7 @@ import { VoiceControls } from './VoiceControls';
 
 interface BookingAssistantProps extends HikeModelOptions {
   createAgent(context: BookingContext): BrowserModelsAgent;
-  bindActions: BindBookingActions;
+  bindActions?: BindBookingActions;
   chooseRoute(route: Route): void;
 }
 
@@ -40,13 +40,13 @@ export function BookingAssistant({
   );
   const agent = useBrowserAgent(() => createAgent(booking.context));
   const [model] = useState(() =>
-    booking.connect(bindActions(booking.context, agent)),
+    booking.connect(agent, bindActions?.(booking.context)),
   );
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
 
-  const chat = useTextReplies((message, notification) =>
-    model.reply(message, signal, notification),
+  const chat = useTextReplies(agent, (message, notification, run) =>
+    model.traceTurn(message, signal, notification, run),
   );
   const voice = useVoiceChat({
     enabled: model.canTranscribe,
@@ -56,7 +56,7 @@ export function BookingAssistant({
     send: chat.send,
   });
 
-  const [ready, setReady] = useState(!model.requiresLoad);
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const [status, setStatus] = useState('');

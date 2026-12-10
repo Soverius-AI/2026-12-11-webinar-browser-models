@@ -24,7 +24,7 @@ createRoot(root).render(
       <h1>Guided hikes in the Alps</h1>
     </header>
     <Suspense>
-      {createAgent !== undefined && bindBookingActions !== undefined ? (
+      {createAgent !== undefined ? (
         <BookingApp
           createAgent={createAgent}
           bindActions={bindBookingActions}
