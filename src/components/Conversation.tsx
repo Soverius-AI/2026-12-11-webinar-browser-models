@@ -1,32 +1,37 @@
-import type { Ref } from 'react';
-import type { ChatMessage } from '../types';
+import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
+import { useEffect, useRef } from 'react';
 
-interface ConversationProps {
-  prompt?: string;
-  messages: ChatMessage[];
-  logRef: Ref<HTMLDivElement>;
-}
+export function Conversation({ agent }: { agent: BrowserModelsAgent }) {
+  const log = useRef<HTMLDivElement>(null);
 
-export function Conversation({ prompt, messages, logRef }: ConversationProps) {
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  });
+
   return (
     <div
       className="conversation"
       role="log"
       aria-label="Conversation"
-      ref={logRef}
+      ref={log}
     >
-      {prompt && (
-        <p className="bubble form-prompt">
-          <strong>Assistant</strong>
-          {prompt}
-        </p>
-      )}
-      {messages.map((item) => (
-        <p key={item.id} className={`bubble ${item.role}`}>
-          <strong>{item.role === 'user' ? 'You' : 'Assistant'}</strong>
-          {item.content}
-        </p>
-      ))}
+      {agent.messages.map((message) => {
+        if (
+          (message.role !== 'user' && message.role !== 'assistant') ||
+          typeof message.content !== 'string' ||
+          !message.content.trim() ||
+          message.metadata?.hideFromChat ||
+          (message.role === 'assistant' && message.toolCalls?.length)
+        )
+          return null;
+
+        return (
+          <p key={message.id} className={`bubble ${message.role}`}>
+            <strong>{message.role === 'user' ? 'You' : 'Assistant'}</strong>
+            {message.content}
+          </p>
+        );
+      })}
     </div>
   );
 }
