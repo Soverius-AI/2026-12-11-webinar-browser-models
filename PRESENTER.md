@@ -6,7 +6,7 @@ Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL i
 
 Type into the message box. The starter shows the composer, and Send becomes available after you connect and load the agent.
 
-Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `bindBookingActions` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
+Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `bindBookingActions` exports start as `undefined`. The app supplies the chat UI, form, and validation. The passport and microphone components are ready to import when you reach those steps.
 
 ## 1. Implement basic chat
 
@@ -34,11 +34,15 @@ Say **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fiel
 
 Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Send the uploaded file and an extraction prompt, collect the model’s JSON response, and return the parsed object. `usePassport` validates the extracted fields before applying them to the form.
 
+In `src/components/BookingFeatures.tsx`, import `PassportOptions` from `./PassportOptions` and render `<PassportOptions chat={chat} apply={applyPassportData} />`.
+
 Upload the specimen from the desk sidebar, then click **Read passport**. Show the preview and the three updated fields. The **Load sample passport** shortcut applies fixture values.
 
 ## 4. Implement voice transcription
 
 Create a separate audio-capable `PromptApiEngine`. Implement `loadVoice()` and `transcribe(clip, signal)`. Send the audio with an English transcription prompt and return the spoken words. `useVoiceChat` sends the transcript through the same chat path as typed input.
+
+In the same component, import `VoiceControls` from `./VoiceControls` and place `<VoiceControls chat={chat} />` above the passport upload. Use a fragment to return both.
 
 Click **Listen** below the chat, then say **Which hike is easier?** Show the transcribed text entering chat and the reply.
 
@@ -52,4 +56,4 @@ Click **Listen** below the chat, then say **Which hike is easier?** Show the tra
 | Passport image processing | `presenter/03-image-processing`    |
 | Voice transcription       | `presenter/04-voice-transcription` |
 
-The plain Vite URL runs whichever checkpoint is checked out. To recover during the webinar, copy the full file from the relevant desk step.
+The plain Vite URL runs whichever checkpoint is checked out. To recover during the webinar, copy the full files from the relevant desk step.

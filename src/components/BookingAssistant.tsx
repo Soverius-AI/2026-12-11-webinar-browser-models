@@ -3,19 +3,6 @@ import type { BookingChat } from '../useBookingChat';
 import { Conversation } from './Conversation';
 import { RouteSuggestions } from './RouteSuggestions';
 
-type BookingAssistantProps = Pick<
-  BookingChat,
-  | 'agent'
-  | 'disabled'
-  | 'hasTools'
-  | 'load'
-  | 'pending'
-  | 'ready'
-  | 'selectRoute'
-  | 'sendText'
-  | 'status'
->;
-
 export function BookingAssistant({
   agent,
   disabled,
@@ -26,7 +13,7 @@ export function BookingAssistant({
   selectRoute,
   sendText,
   status,
-}: BookingAssistantProps) {
+}: BookingChat['assistant']) {
   const engineId = ready ? agent.engine().id : undefined;
   const runtime =
     engineId === 'prompt-api'
