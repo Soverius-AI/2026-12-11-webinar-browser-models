@@ -34,9 +34,9 @@ window.workshopPresenter = {
       files: [
         {
           path: 'src/hikeAgent.ts',
-          diff: "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+          diff: "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
           after:
-            "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+            "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
           purpose: 'The chat UI runs without a model instance.',
           pointAt: 'The prewritten system prompt and the empty agent factory.',
           say: null,
@@ -112,7 +112,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup.',
       recoveryCommand:
-        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -166,7 +166,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the assistant replies without saving, retry with “Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.” Check the fields.',
       recoveryCommand:
-        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -216,7 +216,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
-        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -270,7 +270,7 @@ window.workshopPresenter = {
       recovery:
         'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
       recoveryCommand:
-        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\n// Create the agent here during live coding.\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+        "import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport type { BindBookingActions, BookingContext } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent:\n  ((context: BookingContext) => BrowserModelsAgent) | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
   ],
