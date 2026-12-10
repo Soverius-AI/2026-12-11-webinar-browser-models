@@ -12,4 +12,8 @@ export const presenterSetup: HikeModelSetup = {
     runtime: () => promptApiRuntime({ images: true }),
     prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',
   },
+  voice: {
+    runtime: () => promptApiRuntime({ audio: true, languages: ['en'] }),
+    prompt: 'Transcribe the audio in English. Return only the spoken words.',
+  },
 };
