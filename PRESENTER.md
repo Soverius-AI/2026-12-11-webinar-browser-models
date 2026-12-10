@@ -12,11 +12,11 @@ export interface ChatModel {
 }
 ```
 
-Open `src/presenter.ts`. Its `createPresenterModel` export starts as `undefined`. You will implement that factory and the model methods in this file. The app supplies the UI, form, validation, file picker, and microphone recorder.
+Open `src/presenter.ts`. Your system prompt is already in the file. The `createAgent` and `createPresenterModel` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
 
 ## 1. Implement basic chat
 
-Create a `BrowserModelsAgent` using `promptApiRuntime()`. Write `load()` to prepare the agent when you click **Load chat model**. In `reply(text)`, set the system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. The `useBrowserAgent` hook keeps the instance for the lifetime of the app and passes it to `createPresenterModel`. Write `load()` to prepare it when you click **Load chat model**. In `reply(text)`, use the prewritten system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
 
 Ask **Which hike is easier? Compare them in one sentence.** Show the input, reply, and debugger. The chat transcript stays visible. Each request supplies its own message pair.
 

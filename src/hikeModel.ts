@@ -1,6 +1,6 @@
 import type { LocalTool } from '@soverius-ai/browser-models';
 import { z } from 'zod';
-import type { CreatePresenterModel } from './presenterModel';
+import type { PresenterContext, PresenterModel } from './presenterModel';
 import type {
   AgentDebugInfo,
   ChatMessage,
@@ -19,7 +19,6 @@ export interface HikeModelOptions {
     values: Partial<RegistrationFields>,
   ): FormState | { error: string };
   applyPassportData(fields: PassportFields): FormState;
-  createModel: CreatePresenterModel;
   onDebugChange?(debug: HikeDebugState): void;
 }
 
@@ -100,7 +99,6 @@ export function createHikeModel({
   applyFormUpdate,
   applyPassportData,
   onDebugChange,
-  createModel,
 }: HikeModelOptions) {
   const traces: AgentDebugInfo[] = [];
   const registrations = new Set<string>();
@@ -271,7 +269,7 @@ export function createHikeModel({
     }
   }
 
-  const model = createModel({
+  const context: PresenterContext = {
     readForm: () => formToolResult(readState()),
     updateHike: updateTool,
     registerTool,
@@ -285,107 +283,113 @@ export function createHikeModel({
       });
       publish();
     },
-  });
-
-  async function prepareChat(signal: AbortSignal) {
-    const trace = startTrace('chat', 'Load chat model');
-    await run(trace, async () => model.load?.(signal));
-  }
-
-  async function reply(
-    userMessage: ChatMessage,
-    signal: AbortSignal,
-    notification = false,
-  ) {
-    signal.throwIfAborted();
-    const trace = startTrace('chat', `Booking turn ${++chatNumber}`);
-    trace.ready = true;
-    record(trace, 'user', userMessage.content);
-    activeChat = trace;
-    appChange = notification;
-    try {
-      return await run(trace, async () => {
-        const answer = (await model.reply(userMessage.content)).trim();
-        signal.throwIfAborted();
-        if (!answer)
-          throw new Error('The model returned no response. Try again.');
-        record(trace, 'assistant', answer);
-        return answer;
-      });
-    } finally {
-      activeChat = undefined;
-      appChange = false;
-    }
-  }
-
-  async function readPassport(
-    image: File,
-    signal: AbortSignal,
-    onReading: () => void,
-  ) {
-    if (!model.readPassport)
-      throw new Error('Passport reading is unavailable.');
-    const read = model.readPassport.bind(model);
-    const trace = startTrace('passport', `Passport read ${++passportNumber}`);
-    record(trace, 'user', `[image ${image.type}]`);
-    return run(trace, async () => {
-      onReading();
-      const raw = await read(image, signal);
-      signal.throwIfAborted();
-      record(trace, 'assistant', JSON.stringify(raw, null, 2));
-      const parsed = passportFieldsSchema.safeParse(raw);
-      if (!parsed.success) {
-        throw new Error(
-          'The passport name or birth date was unreadable. Try a clearer photo.',
-        );
-      }
-      const fields = parsed.data;
-      recordToolCall(trace, fields, formToolResult(applyPassportData(fields)));
-      return fields;
-    });
-  }
-
-  function recordSamplePassport(fields: PassportFields) {
-    const trace = startTrace('passport', `Sample passport ${++passportNumber}`);
-    trace.ready = true;
-    trace.active = false;
-    recordToolCall(trace, fields, formToolResult(readState()));
-  }
-
-  async function prepareVoice(signal: AbortSignal) {
-    if (!model.loadVoice) return;
-    const trace = startTrace('speech', 'Load audio model');
-    await run(trace, async () => model.loadVoice?.(signal));
-  }
-
-  async function transcribe(clip: Blob, signal: AbortSignal) {
-    if (!model.transcribe)
-      throw new Error('Voice transcription is unavailable.');
-    const transcribeAudio = model.transcribe.bind(model);
-    const trace = startTrace('speech', 'Transcribe audio');
-    record(trace, 'user', `[audio ${clip.type}]`);
-    return run(trace, async () => {
-      const text = (await transcribeAudio(clip, signal)).trim();
-      signal.throwIfAborted();
-      if (!text) throw new Error('No speech was transcribed. Try again.');
-      record(trace, 'assistant', text);
-      return text;
-    });
-  }
-
-  return {
-    requiresLoad: Boolean(model.load),
-    prepareChat,
-    reply,
-    hasTools: () => registrations.size > 0,
-    canReadPassport: Boolean(model.readPassport),
-    readPassport,
-    recordSamplePassport,
-    canTranscribe: Boolean(model.transcribe),
-    prepareVoice,
-    transcribe,
-    async unload() {
-      await model.unload?.();
-    },
   };
+
+  function connect(model: PresenterModel) {
+    async function prepareChat(signal: AbortSignal) {
+      const trace = startTrace('chat', 'Load chat model');
+      await run(trace, async () => model.load?.(signal));
+    }
+
+    async function reply(
+      userMessage: ChatMessage,
+      signal: AbortSignal,
+      notification = false,
+    ) {
+      signal.throwIfAborted();
+      const trace = startTrace('chat', `Booking turn ${++chatNumber}`);
+      trace.ready = true;
+      record(trace, 'user', userMessage.content);
+      activeChat = trace;
+      appChange = notification;
+      try {
+        return await run(trace, async () => {
+          const answer = (await model.reply(userMessage.content)).trim();
+          signal.throwIfAborted();
+          if (!answer)
+            throw new Error('The model returned no response. Try again.');
+          record(trace, 'assistant', answer);
+          return answer;
+        });
+      } finally {
+        activeChat = undefined;
+        appChange = false;
+      }
+    }
+
+    async function readPassport(image: File, signal: AbortSignal) {
+      if (!model.readPassport)
+        throw new Error('Passport reading is unavailable.');
+      const read = model.readPassport.bind(model);
+      const trace = startTrace('passport', `Passport read ${++passportNumber}`);
+      record(trace, 'user', `[image ${image.type}]`);
+      return run(trace, async () => {
+        const raw = await read(image, signal);
+        signal.throwIfAborted();
+        record(trace, 'assistant', JSON.stringify(raw, null, 2));
+        const parsed = passportFieldsSchema.safeParse(raw);
+        if (!parsed.success) {
+          throw new Error(
+            'The passport name or birth date was unreadable. Try a clearer photo.',
+          );
+        }
+        const fields = parsed.data;
+        recordToolCall(
+          trace,
+          fields,
+          formToolResult(applyPassportData(fields)),
+        );
+        return fields;
+      });
+    }
+
+    function recordSamplePassport(fields: PassportFields) {
+      const trace = startTrace(
+        'passport',
+        `Sample passport ${++passportNumber}`,
+      );
+      trace.ready = true;
+      trace.active = false;
+      recordToolCall(trace, fields, formToolResult(readState()));
+    }
+
+    async function prepareVoice(signal: AbortSignal) {
+      if (!model.loadVoice) return;
+      const trace = startTrace('speech', 'Load audio model');
+      await run(trace, async () => model.loadVoice?.(signal));
+    }
+
+    async function transcribe(clip: Blob, signal: AbortSignal) {
+      if (!model.transcribe)
+        throw new Error('Voice transcription is unavailable.');
+      const transcribeAudio = model.transcribe.bind(model);
+      const trace = startTrace('speech', 'Transcribe audio');
+      record(trace, 'user', `[audio ${clip.type}]`);
+      return run(trace, async () => {
+        const text = (await transcribeAudio(clip, signal)).trim();
+        signal.throwIfAborted();
+        if (!text) throw new Error('No speech was transcribed. Try again.');
+        record(trace, 'assistant', text);
+        return text;
+      });
+    }
+
+    return {
+      requiresLoad: Boolean(model.load),
+      prepareChat,
+      reply,
+      hasTools: () => registrations.size > 0,
+      canReadPassport: Boolean(model.readPassport),
+      readPassport,
+      recordSamplePassport,
+      canTranscribe: Boolean(model.transcribe),
+      prepareVoice,
+      transcribe,
+      async unload() {
+        await model.unload?.();
+      },
+    };
+  }
+
+  return { context, connect };
 }
