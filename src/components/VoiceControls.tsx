@@ -1,37 +1,41 @@
-import type { VoiceChat } from '../useVoiceChat';
+import { useVoiceChat } from '../useVoiceChat';
 
 export function VoiceControls({
-  voice,
   disabled,
-}: {
-  voice: VoiceChat;
-  disabled: boolean;
-}) {
+  ...options
+}: Parameters<typeof useVoiceChat>[0] & { disabled: boolean }) {
+  const voice = useVoiceChat(options);
+
   return (
-    <div className="voice-controls">
-      <button
-        type="button"
-        className="voice-primary"
-        disabled={
-          !voice.recording && (disabled || voice.busy || !voice.supported)
-        }
-        onClick={voice.recording ? voice.sendRecording : voice.listen}
-      >
-        {voice.recording ? 'Stop and send' : 'Listen'}
-      </button>
-      {voice.recording && (
-        <button type="button" onClick={() => voice.pause()}>
-          Pause voice chat
+    <section className="card" aria-label="Voice input">
+      <div className="voice-controls">
+        <button
+          type="button"
+          className="primary-action"
+          disabled={!voice.recording && (disabled || !voice.supported)}
+          onClick={voice.recording ? voice.sendRecording : voice.listen}
+        >
+          {voice.recording ? 'Stop and send' : 'Listen'}
         </button>
+        {voice.recording && (
+          <button type="button" onClick={() => voice.pause()}>
+            Pause voice chat
+          </button>
+        )}
+        <label className="speak-option">
+          <input
+            type="checkbox"
+            checked={voice.speak}
+            onChange={(event) => voice.setSpeak(event.target.checked)}
+          />
+          Read replies aloud
+        </label>
+      </div>
+      {voice.status && (
+        <p className="status" role="status">
+          {voice.status}
+        </p>
       )}
-      <label className="speak-option">
-        <input
-          type="checkbox"
-          checked={voice.speak}
-          onChange={(event) => voice.setSpeak(event.target.checked)}
-        />
-        Read replies aloud
-      </label>
-    </div>
+    </section>
   );
 }

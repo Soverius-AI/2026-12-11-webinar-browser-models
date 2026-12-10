@@ -6,10 +6,12 @@ import type {
   TrainingCertificate,
 } from './types';
 import { useEffect, useRef, useState } from 'react';
-import type { ComponentProps } from 'react';
 import { useForm } from 'react-hook-form';
 import { BookingAssistant } from './components/BookingAssistant';
+import { PassportOptions } from './components/PassportOptions';
 import { RegistrationForm } from './components/RegistrationForm';
+import { VoiceControls } from './components/VoiceControls';
+import { useBookingChat } from './useBookingChat';
 
 const sampleCertificate = {
   holder: 'Alex Berger',
@@ -85,10 +87,7 @@ function hikeStatus(
 export function App({
   createAgent,
   bindActions,
-}: Pick<
-  ComponentProps<typeof BookingAssistant>,
-  'createAgent' | 'bindActions'
->) {
+}: Pick<Parameters<typeof useBookingChat>[0], 'createAgent' | 'bindActions'>) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -205,16 +204,42 @@ export function App({
     setReviewed(true);
   });
 
+  const { actions, send, setBusy, signal, ...chat } = useBookingChat({
+    createAgent,
+    bindActions,
+    readState,
+    applyFormUpdate,
+    chooseRoute: (route) => update({ route }),
+  });
+  const { readPassport, loadVoice, transcribe } = actions ?? {};
+
   return (
     <div className="layout">
-      <BookingAssistant
-        createAgent={createAgent}
-        bindActions={bindActions}
-        readState={readState}
-        applyFormUpdate={applyFormUpdate}
-        chooseRoute={(route) => update({ route })}
-        applyPassportData={applyPassportData}
-      />
+      <div className="chat-column">
+        <BookingAssistant {...chat} />
+        {chat.ready && transcribe && (
+          <VoiceControls
+            disabled={chat.disabled}
+            setBusy={setBusy}
+            signal={signal}
+            prepare={loadVoice}
+            transcribe={transcribe}
+            send={send}
+          />
+        )}
+        {chat.ready && readPassport && (
+          <PassportOptions
+            disabled={chat.disabled}
+            setBusy={setBusy}
+            signal={signal}
+            apply={applyPassportData}
+            read={readPassport}
+            notify={(message) =>
+              send(message, { visible: false, notification: true })
+            }
+          />
+        )}
+      </div>
       <RegistrationForm
         route={form.route}
         register={register}

@@ -32,15 +32,15 @@ Say **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fiel
 
 ## 3. Implement passport image processing
 
-Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Send the uploaded file and an extraction prompt, collect the model’s JSON response, and return the parsed object. The app validates it before applying it.
+Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Send the uploaded file and an extraction prompt, collect the model’s JSON response, and return the parsed object. `usePassport` validates the extracted fields before applying them to the form.
 
 Upload the specimen from the desk sidebar, then click **Read passport**. Show the preview and the three updated fields. The **Load sample passport** shortcut applies fixture values.
 
 ## 4. Implement voice transcription
 
-Create a separate audio-capable `PromptApiEngine`. Implement `loadVoice()` and `transcribe(clip, signal)`. Send the audio with an English transcription prompt and return the spoken words.
+Create a separate audio-capable `PromptApiEngine`. Implement `loadVoice()` and `transcribe(clip, signal)`. Send the audio with an English transcription prompt and return the spoken words. `useVoiceChat` sends the transcript through the same chat path as typed input.
 
-Switch to **Voice**, click **Listen**, then say **Which hike is easier?** Show the transcribed text entering chat and the reply.
+Click **Listen** below the chat, then say **Which hike is easier?** Show the transcribed text entering chat and the reply.
 
 ## Solution branches
 
