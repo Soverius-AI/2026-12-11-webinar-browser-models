@@ -16,30 +16,31 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Check out `presenter/00-starter` and start the dev server in the guided-hike project. Keep the desk on your presenter screen. Open `src/presenter.ts` in Cursor and the Live-coding app in desktop Chrome. Send a message to show it in the transcript before connecting the model.',
+          body: 'Check out `presenter/00-starter` and start the dev server. Open the plain Vite URL and `src/presenter.ts`. Send a message to show the transcript. Open `src/presenterModel.ts` and point to `reply(message): Promise<string>`.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },
         {
           label: 'CHECK',
           title: 'Prepare the sample passport',
-          body: 'Download the specimen passport from the sidebar for the image-processing step. Leave the live-coding file empty until Basic chat.',
+          body: 'Download the specimen passport for the image-processing step. Leave createPresenterModel undefined until Basic chat.',
         },
         {
           label: 'SAY',
           title: 'Introduce the order',
-          body: '“We’ll start with text, let the model update our form, then add a passport image and voice input. The app supplies current form state to each booking request after tool registration.”',
+          body: '“We start with a chat UI. I’ll implement the async model reply, then connect a form tool, a passport reader, and voice transcription.”',
         },
       ],
       files: [
         {
           path: 'src/presenter.ts',
-          diff: "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+          diff: "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
           after:
-            "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
-          purpose: 'Empty live-coding setup.',
-          pointAt: 'The exported setup object.',
-          say: 'We will add four small pieces here.',
+            "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
+          purpose: 'No model implementation is connected.',
+          pointAt:
+            'The empty createPresenterModel export and the ChatModel interface.',
+          say: null,
         },
       ],
       prompts: [],
@@ -57,33 +58,34 @@ window.workshopPresenter = {
       actions: [
         {
           label: 'CODE',
-          title: 'Add the text runtime and prompt',
-          body: 'Replace `src/presenter.ts` with this first checkpoint. Point to `promptApiRuntime()` and the system prompt.',
+          title: 'Implement the chat model',
+          body: 'In `src/presenter.ts`, create a Browser Models agent with the Prompt API runtime. Implement `load()` with `prepare()` and `reply()` with `setMessages()` and `runAgent()`. Return the final assistant text.',
           command:
-            "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n};",
-          copyLabel: 'Copy live edit',
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({ tracePrompt }) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n  });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n    },\n    async reply(text) {\n      tracePrompt(hikePrompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: hikePrompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    unload: () => agent.unload(),\n  };\n};\n",
+          copyLabel: 'Copy checkpoint',
         },
         {
           label: 'SHOW',
           title: 'Load the chat model',
-          body: 'Save and return to the live-coding tab. Click **Load chat model**. Show the loading state and then the text input.',
+          body: 'Click **Load chat model** to call the `load()` method you just implemented. Show the loading state and then send the route question.',
         },
         {
           label: 'DEMO',
           title: 'Compare the hikes',
-          body: 'Send the question. Open the latest booking turn in the debugger to show the system prompt and user message. The visible chat is the audience’s transcript.',
+          body: 'Open the latest debugger trace to show the system prompt and user message. The transcript stays in the UI across turns.',
         },
       ],
       files: [
         {
           path: 'src/presenter.ts',
-          diff: "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n};",
+          diff: "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({ tracePrompt }) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n  });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n    },\n    async reply(text) {\n      tracePrompt(hikePrompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: hikePrompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    unload: () => agent.unload(),\n  };\n};\n",
           after:
-            "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n};\n",
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({ tracePrompt }) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n  });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n    },\n    async reply(text) {\n      tracePrompt(hikePrompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: hikePrompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    unload: () => agent.unload(),\n  };\n};\n",
           purpose:
-            'The runtime and system prompt are the only live edits for basic chat.',
-          pointAt: 'The runtime factory and prompt.',
-          say: 'The app runs a fresh request with the latest message.',
+            'The model receives the system prompt and latest user message on every call.',
+          pointAt:
+            'Agent construction, prepare(), and the one-shot reply() method.',
+          say: null,
         },
       ],
       prompts: [
@@ -98,9 +100,9 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -112,10 +114,11 @@ window.workshopPresenter = {
       actions: [
         {
           label: 'CODE',
-          title: 'Register one existing tool',
-          body: 'Add this property inside `presenterSetup`. The app already implements the form action and its schema.',
-          command: '  tools: ({ updateHike }) => [updateHike],',
-          copyLabel: 'Copy live edit',
+          title: 'Register the form tool',
+          body: 'In `src/presenter.ts`, pass `updateHike` to `localTools` and call `registerTool(updateHike, signal)` after loading. Add a tool instruction and the current form state to the prompt.',
+          command:
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    unload: () => agent.unload(),\n  };\n};\n",
+          copyLabel: 'Copy checkpoint',
         },
         {
           label: 'DEMO',
@@ -125,19 +128,19 @@ window.workshopPresenter = {
         {
           label: 'EXPLAIN',
           title: 'Show the tool result',
-          body: 'Expand the newest debugger trace. Point out the tool arguments and returned form state. Tool registration distinguishes local agent binding and WebMCP exposure. The form validates the write.',
+          body: 'Expand the latest debugger trace and show the tool arguments and its returned form state. Tool registration shows both the local agent binding and WebMCP exposure where available.',
         },
       ],
       files: [
         {
           path: 'src/presenter.ts',
-          diff: '  tools: ({ updateHike }) => [updateHike],',
+          diff: "@@ -6,8 +6,15 @@\n   'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n \n-export const createPresenterModel: CreatePresenterModel = ({ tracePrompt }) => {\n+export const createPresenterModel: CreatePresenterModel = ({\n+  tracePrompt,\n+  readForm,\n+  updateHike,\n+  registerTool,\n+}) => {\n   const agent = new BrowserModelsAgent({\n     runtimes: [promptApiRuntime()],\n     compaction: false,\n+    localTools: [updateHike],\n+    maxSteps: 3,\n   });\n \n@@ -16,9 +23,15 @@\n       const result = await agent.prepare({ download: true, signal });\n       if (!result.ready) throw new Error('The chat model is unavailable.');\n+      registerTool(updateHike, signal);\n     },\n     async reply(text) {\n-      tracePrompt(hikePrompt);\n+      const prompt = [\n+        hikePrompt,\n+        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n+        `Current form state: ${JSON.stringify(readForm())}`,\n+      ].join('\\n');\n+      tracePrompt(prompt);\n       agent.setMessages([\n-        { id: crypto.randomUUID(), role: 'system', content: hikePrompt },\n+        { id: crypto.randomUUID(), role: 'system', content: prompt },\n         { id: crypto.randomUUID(), role: 'user', content: text },\n       ]);\n",
           after:
-            "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n  tools: ({ updateHike }) => [updateHike],\n};\n",
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    unload: () => agent.unload(),\n  };\n};\n",
           purpose:
-            'The existing tool updates React Hook Form through its validated patch.',
-          pointAt: 'The single tool registration line.',
-          say: 'The app now includes the current form state in each one-shot request.',
+            'The form owns the tool schema, validation, writes, and field highlights.',
+          pointAt: 'localTools, registerTool(), and the latest form state.',
+          say: null,
         },
       ],
       prompts: [
@@ -151,9 +154,9 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If the assistant replies without saving, retry with “Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.” Check the fields.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the assistant replies without saving, retry with “Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.” Check the fields.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -170,11 +173,11 @@ window.workshopPresenter = {
       actions: [
         {
           label: 'CODE',
-          title: 'Add an image-capable session',
-          body: 'Add the passport block inside `presenterSetup`. The app handles reading the file and validating the model response.',
+          title: 'Implement passport reading',
+          body: 'In `src/presenter.ts`, create an image-capable Prompt API engine. In `readPassport()`, send the uploaded file and extraction prompt, collect the reply, and return parsed JSON.',
           command:
-            "  passport: {\n    runtime: () => promptApiRuntime({ images: true }),\n    prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n  },",
-          copyLabel: 'Copy live edit',
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  const vision = new PromptApiEngine({ images: true });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    async unload() {\n      await Promise.all([agent.unload(), vision.unload()]);\n    },\n  };\n};\n",
+          copyLabel: 'Copy checkpoint',
         },
         {
           label: 'DEMO',
@@ -190,19 +193,20 @@ window.workshopPresenter = {
       files: [
         {
           path: 'src/presenter.ts',
-          diff: "  passport: {\n    runtime: () => promptApiRuntime({ images: true }),\n    prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n  },",
+          diff: "@@ -1,4 +1,7 @@\n import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\n-import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\n+import {\n+  PromptApiEngine,\n+  promptApiRuntime,\n+} from '@soverius-ai/browser-models/prompt-api';\n import type { CreatePresenterModel } from './presenterModel';\n \n@@ -18,4 +21,6 @@\n     maxSteps: 3,\n   });\n+\n+  const vision = new PromptApiEngine({ images: true });\n \n   return {\n@@ -55,5 +60,23 @@\n       return answer;\n     },\n-    unload: () => agent.unload(),\n+    async readPassport(image, signal) {\n+      let text = '';\n+      for await (const chunk of vision.generate({\n+        images: [image],\n+        signal,\n+        messages: [\n+          {\n+            role: 'user',\n+            content:\n+              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n+          },\n+        ],\n+      }))\n+        text += chunk;\n+      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n+    },\n+    async unload() {\n+      await Promise.all([agent.unload(), vision.unload()]);\n+    },\n   };\n };\n",
           after:
-            "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n  tools: ({ updateHike }) => [updateHike],\n  passport: {\n    runtime: () => promptApiRuntime({ images: true }),\n    prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n  },\n};\n",
-          purpose: 'The passport reader has its own one-shot image session.',
-          pointAt: 'The images option and JSON instruction.',
-          say: 'The app validates and applies the extracted fields.',
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  const vision = new PromptApiEngine({ images: true });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    async unload() {\n      await Promise.all([agent.unload(), vision.unload()]);\n    },\n  };\n};\n",
+          purpose:
+            'The form validates the extracted fields before applying them.',
+          pointAt: 'The image engine, the file input, and JSON parsing.',
+          say: null,
         },
       ],
       prompts: [],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
     {
@@ -214,11 +218,11 @@ window.workshopPresenter = {
       actions: [
         {
           label: 'CODE',
-          title: 'Add an audio-capable session',
-          body: 'Add the voice block inside `presenterSetup`. The recorder and speech UI are already wired.',
+          title: 'Implement voice transcription',
+          body: 'In `src/presenter.ts`, add an audio-capable Prompt API engine. Implement `loadVoice()` and `transcribe()` with an English transcription prompt. Return the spoken words as text.',
           command:
-            "  voice: {\n    runtime: () => promptApiRuntime({ audio: true, languages: ['en'] }),\n    prompt: 'Transcribe the audio in English. Return only the spoken words.',\n  },",
-          copyLabel: 'Copy live edit',
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  const vision = new PromptApiEngine({ images: true });\n  const speech = new PromptApiEngine({ audio: true, languages: ['en'] });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    loadVoice: (signal) => speech.load({ signal }),\n    async transcribe(clip, signal) {\n      let text = '';\n      for await (const chunk of speech.generate({\n        audio: [clip],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Transcribe the audio in English. Return only the spoken words.',\n          },\n        ],\n      }))\n        text += chunk;\n      return text.trim();\n    },\n    async unload() {\n      await Promise.all([agent.unload(), vision.unload(), speech.unload()]);\n    },\n  };\n};\n",
+          copyLabel: 'Copy checkpoint',
         },
         {
           label: 'DEMO',
@@ -234,13 +238,13 @@ window.workshopPresenter = {
       files: [
         {
           path: 'src/presenter.ts',
-          diff: "  voice: {\n    runtime: () => promptApiRuntime({ audio: true, languages: ['en'] }),\n    prompt: 'Transcribe the audio in English. Return only the spoken words.',\n  },",
+          diff: "@@ -23,4 +23,5 @@\n \n   const vision = new PromptApiEngine({ images: true });\n+  const speech = new PromptApiEngine({ audio: true, languages: ['en'] });\n \n   return {\n@@ -76,6 +77,23 @@\n       return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n     },\n+    loadVoice: (signal) => speech.load({ signal }),\n+    async transcribe(clip, signal) {\n+      let text = '';\n+      for await (const chunk of speech.generate({\n+        audio: [clip],\n+        signal,\n+        messages: [\n+          {\n+            role: 'user',\n+            content:\n+              'Transcribe the audio in English. Return only the spoken words.',\n+          },\n+        ],\n+      }))\n+        text += chunk;\n+      return text.trim();\n+    },\n     async unload() {\n-      await Promise.all([agent.unload(), vision.unload()]);\n+      await Promise.all([agent.unload(), vision.unload(), speech.unload()]);\n     },\n   };\n",
           after:
-            "import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { HikeModelSetup } from './hikeModel';\n\nexport const presenterSetup: HikeModelSetup = {\n  chat: {\n    runtime: () => promptApiRuntime(),\n    prompt:\n      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',\n  },\n  tools: ({ updateHike }) => [updateHike],\n  passport: {\n    runtime: () => promptApiRuntime({ images: true }),\n    prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n  },\n  voice: {\n    runtime: () => promptApiRuntime({ audio: true, languages: ['en'] }),\n    prompt: 'Transcribe the audio in English. Return only the spoken words.',\n  },\n};\n",
+            "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport type { CreatePresenterModel } from './presenterModel';\n\nconst hikePrompt =\n  'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.';\n\nexport const createPresenterModel: CreatePresenterModel = ({\n  tracePrompt,\n  readForm,\n  updateHike,\n  registerTool,\n}) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n    compaction: false,\n    localTools: [updateHike],\n    maxSteps: 3,\n  });\n\n  const vision = new PromptApiEngine({ images: true });\n  const speech = new PromptApiEngine({ audio: true, languages: ['en'] });\n\n  return {\n    async load(signal) {\n      const result = await agent.prepare({ download: true, signal });\n      if (!result.ready) throw new Error('The chat model is unavailable.');\n      registerTool(updateHike, signal);\n    },\n    async reply(text) {\n      const prompt = [\n        hikePrompt,\n        'Call update_hike to save only fields explicitly provided in the latest message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates. Confirm only the saved fields.',\n        `Current form state: ${JSON.stringify(readForm())}`,\n      ].join('\\n');\n      tracePrompt(prompt);\n      agent.setMessages([\n        { id: crypto.randomUUID(), role: 'system', content: prompt },\n        { id: crypto.randomUUID(), role: 'user', content: text },\n      ]);\n      let failure: string | undefined;\n      const { newMessages } = await agent.runAgent(\n        {},\n        {\n          onRunErrorEvent: ({ event }) => {\n            failure = event.message;\n          },\n        },\n      );\n      if (failure) throw new Error(failure);\n\n      const answer = newMessages\n        .filter((message) => message.role === 'assistant')\n        .map((message) => message.content?.trim())\n        .filter(Boolean)\n        .at(-1);\n      if (!answer) throw new Error('The model returned no response.');\n      return answer;\n    },\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    loadVoice: (signal) => speech.load({ signal }),\n    async transcribe(clip, signal) {\n      let text = '';\n      for await (const chunk of speech.generate({\n        audio: [clip],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Transcribe the audio in English. Return only the spoken words.',\n          },\n        ],\n      }))\n        text += chunk;\n      return text.trim();\n    },\n    async unload() {\n      await Promise.all([agent.unload(), vision.unload(), speech.unload()]);\n    },\n  };\n};\n",
           purpose:
-            'Voice uses a separate audio session and reuses the chat path.',
-          pointAt: 'The audio option, language, and transcription prompt.',
-          say: 'The audio model returns words. The chat model answers them.',
+            'The UI sends the transcript through the same reply function as typed input.',
+          pointAt: 'The audio engine and returned transcript.',
+          say: null,
         },
       ],
       prompts: [
@@ -254,9 +258,9 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, paste the starter from Setup. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
       recoveryCommand:
-        "import type { HikeModelSetup } from './hikeModel';\n\n// Add each capability here during the walkthrough.\nexport const presenterSetup: HikeModelSetup = {};\n",
+        "import type { CreatePresenterModel } from './presenterModel';\n\n// Connect your model here during the live coding.\nexport const createPresenterModel: CreatePresenterModel | undefined = undefined;\n",
       source: 'PRESENTER.md',
     },
   ],
