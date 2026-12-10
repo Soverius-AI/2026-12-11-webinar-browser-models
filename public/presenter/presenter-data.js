@@ -265,7 +265,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Speak a question',
-          body: 'Reload if needed and click **Load chat model**. Switch to **Voice**, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak the prompt and click **Stop and send** if it is still listening.',
+          body: 'Reload if needed and click **Load chat model**. Below the chat, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak the prompt and click **Stop and send** if it is still listening.',
         },
         {
           label: 'SHOW',

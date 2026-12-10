@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 interface VoiceChatOptions {
-  enabled: boolean;
+  setBusy(busy: boolean): void;
   signal: AbortSignal;
-  prepare(signal: AbortSignal): Promise<void>;
+  prepare?(signal: AbortSignal): Promise<void>;
   transcribe(clip: Blob, signal: AbortSignal): Promise<string>;
   send(text: string): Promise<string>;
 }
@@ -93,7 +93,7 @@ function detectPause(stream: MediaStream, onPause: () => void) {
 }
 
 export function useVoiceChat({
-  enabled,
+  setBusy,
   signal,
   prepare,
   transcribe,
@@ -103,7 +103,6 @@ export function useVoiceChat({
     null,
   );
   const [recording, setRecording] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [speak, setSpeak] = useState(true);
   const ready = useRef(false);
@@ -112,7 +111,6 @@ export function useVoiceChat({
     typeof window.MediaRecorder === 'function';
 
   useEffect(() => {
-    if (!enabled) return;
     window.speechSynthesis?.getVoices();
     return () => {
       const current = capture.current;
@@ -120,7 +118,7 @@ export function useVoiceChat({
       if (current?.recorder.state === 'recording') current.recorder.stop();
       window.speechSynthesis?.cancel();
     };
-  }, [enabled]);
+  }, []);
 
   async function play(answer: string) {
     if (!speak || !window.speechSynthesis) return;
@@ -147,7 +145,7 @@ export function useVoiceChat({
     try {
       if (!ready.current) {
         setStatus('Preparing voice chat on this device…');
-        await prepare(signal);
+        await prepare?.(signal);
         signal.throwIfAborted();
         ready.current = true;
       }
@@ -160,10 +158,6 @@ export function useVoiceChat({
         );
       }
     }
-  }
-
-  async function resume() {
-    if (ready.current && !signal.aborted) await record();
   }
 
   async function record() {
@@ -204,7 +198,9 @@ export function useVoiceChat({
             type: recorder.mimeType || chunks[0]?.type,
           });
           if (!clip.size) throw new Error('No audio was captured.');
-          const text = await transcribe(clip, signal);
+          const text = (await transcribe(clip, signal)).trim();
+          signal.throwIfAborted();
+          if (!text) throw new Error('No speech was transcribed. Try again.');
           setStatus('');
           const answer = await send(text);
           await play(answer);
@@ -258,18 +254,13 @@ export function useVoiceChat({
   }
 
   return {
-    busy,
     recording,
     status,
     speak,
     setSpeak,
     supported,
     listen,
-    resume,
     pause,
-    play,
     sendRecording,
   };
 }
-
-export type VoiceChat = ReturnType<typeof useVoiceChat>;
