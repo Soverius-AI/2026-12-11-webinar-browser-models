@@ -7,4 +7,5 @@ export const presenterSetup: HikeModelSetup = {
     prompt:
       'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',
   },
+  tools: ({ updateHike }) => [updateHike],
 };
