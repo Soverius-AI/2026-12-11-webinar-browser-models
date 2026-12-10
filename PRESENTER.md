@@ -16,7 +16,7 @@ Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeMod
 
 ### Show it in Safari
 
-Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses Qwen3-0.6B with WebGPU and starts WebLLM in `src/web-llm.worker.ts`. Open the same localhost URL in Safari, click **Load chat model**, and show **WebLLM** in the chat header. Ask the same route question. This step requires WebGPU. The browser downloads weights on first use, so rehearse on the same localhost URL before the webinar.
+Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses Qwen3-0.6B with WebGPU and starts WebLLM in `src/web-llm.worker.ts`. Open the same localhost URL in Safari, click **Load chat model**, and ask the same route question. This step requires WebGPU. The browser downloads weights on first use, so rehearse on the same localhost URL before the webinar.
 
 Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
 
