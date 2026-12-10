@@ -8,8 +8,15 @@ export function AgentDebugPanel({ debug }: { debug: HikeDebugState }) {
     .filter((entry) => entry.kind !== 'tools')
     .reverse();
   const booking = traces.find((entry) => entry.kind === 'chat');
+  const engine = booking?.engineId;
+  const runtime =
+    engine === 'prompt-api'
+      ? 'Prompt API'
+      : engine?.startsWith('transformers:')
+        ? 'Transformers.js'
+        : engine;
   const modelStatus = booking?.ready
-    ? 'Booking model ready'
+    ? ['Booking model ready', runtime].filter(Boolean).join(' · ')
     : booking?.error
       ? 'Booking model unavailable'
       : booking?.active
