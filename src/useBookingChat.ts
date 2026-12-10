@@ -88,19 +88,21 @@ export function useBookingChat({
   }
 
   return {
+    assistant: {
+      agent,
+      disabled,
+      hasTools: model.hasTools(),
+      load,
+      pending,
+      ready,
+      selectRoute,
+      sendText,
+      status,
+    },
     actions,
-    agent,
-    disabled,
-    hasTools: model.hasTools(),
-    load,
-    pending,
-    ready,
-    selectRoute,
     send,
-    sendText,
     setBusy,
     signal,
-    status,
   };
 }
 
