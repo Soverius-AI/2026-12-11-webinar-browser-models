@@ -1,6 +1,7 @@
 import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import type { LocalTool } from '@soverius-ai/browser-models';
 import { z } from 'zod';
+import type { RunTextReply } from './assistant';
 import type {
   AgentDebugInfo,
   ChatMessage,
@@ -14,25 +15,19 @@ import type {
 } from './types';
 
 export interface BookingContext {
-  readForm(): FormToolResult;
   updateHike: LocalTool;
   registerTool(tool: LocalTool, signal: AbortSignal): void;
-  tracePrompt(prompt: string): void;
 }
 
 interface BookingActions {
-  load?(signal: AbortSignal): Promise<void>;
-  reply(message: string): Promise<string>;
+  onChatLoaded?(signal: AbortSignal): void;
   readPassport?(image: File, signal: AbortSignal): Promise<unknown>;
   loadVoice?(signal: AbortSignal): Promise<void>;
   transcribe?(clip: Blob, signal: AbortSignal): Promise<string>;
   unload?(): Promise<void>;
 }
 
-export type BindBookingActions = (
-  context: BookingContext,
-  agent: BrowserModelsAgent,
-) => BookingActions;
+export type BindBookingActions = (context: BookingContext) => BookingActions;
 
 export interface HikeModelOptions {
   readState(): FormState;
@@ -284,44 +279,48 @@ export function createHikeModel({
   }
 
   const context: BookingContext = {
-    readForm: () => formToolResult(readState()),
     updateHike: updateTool,
     registerTool,
-    tracePrompt(prompt) {
-      if (!activeChat) return;
-      activeChat.events.unshift({
-        id: crypto.randomUUID(),
-        kind: 'system',
-        body: prompt,
-        at: Date.now(),
-      });
-      publish();
-    },
   };
 
-  function connect(actions: BookingActions) {
+  function connect(agent: BrowserModelsAgent, actions: BookingActions = {}) {
     async function prepareChat(signal: AbortSignal) {
       const trace = startTrace('chat', 'Load chat model');
-      await run(trace, async () => actions.load?.(signal));
+      await run(trace, async () => {
+        const result = await agent.prepare({ download: true, signal });
+        if (!result.ready) throw new Error('The chat model is unavailable.');
+        actions.onChatLoaded?.(signal);
+      });
     }
 
-    async function reply(
+    async function traceTurn(
       userMessage: ChatMessage,
       signal: AbortSignal,
-      notification = false,
+      notification: boolean,
+      request: RunTextReply,
     ) {
       signal.throwIfAborted();
       const trace = startTrace('chat', `Booking turn ${++chatNumber}`);
       trace.ready = true;
+      for (const entry of agent.messages) {
+        if (entry.role === 'system') record(trace, 'system', entry.content);
+      }
       record(trace, 'user', userMessage.content);
       activeChat = trace;
       appChange = notification;
       try {
         return await run(trace, async () => {
-          const answer = (await actions.reply(userMessage.content)).trim();
+          const context =
+            registrations.size > 0
+              ? [
+                  {
+                    description: 'Current booking form',
+                    value: JSON.stringify(formToolResult(readState())),
+                  },
+                ]
+              : undefined;
+          const answer = await request(context);
           signal.throwIfAborted();
-          if (!answer)
-            throw new Error('The model returned no response. Try again.');
           record(trace, 'assistant', answer);
           return answer;
         });
@@ -389,9 +388,8 @@ export function createHikeModel({
     }
 
     return {
-      requiresLoad: Boolean(actions.load),
       prepareChat,
-      reply,
+      traceTurn,
       hasTools: () => registrations.size > 0,
       canReadPassport: Boolean(actions.readPassport),
       readPassport,

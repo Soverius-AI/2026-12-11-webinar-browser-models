@@ -1,14 +1,25 @@
+import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Conversation } from './components/Conversation';
 import type { ChatMessage } from './types';
 
-type TextReply = (
-  message: ChatMessage,
-  notification: boolean,
+export type RunTextReply = (
+  context?: NonNullable<
+    Parameters<BrowserModelsAgent['runAgent']>[0]
+  >['context'],
 ) => Promise<string>;
 
-export function useTextReplies(reply?: TextReply) {
+type TraceTurn = (
+  message: ChatMessage,
+  notification: boolean,
+  run: RunTextReply,
+) => Promise<string>;
+
+export function useTextReplies(
+  agent?: BrowserModelsAgent,
+  traceTurn?: TraceTurn,
+) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [pending, setPending] = useState(false);
 
@@ -25,10 +36,34 @@ export function useTextReplies(reply?: TextReply) {
     const user = visible
       ? append('user', text)
       : { id: crypto.randomUUID(), role: 'user' as const, content: text };
-    if (!reply) return '';
+    if (!agent) return '';
     setPending(true);
     try {
-      const answer = await reply(user, notification);
+      const run: RunTextReply = async (context) => {
+        agent.addMessage(user);
+        let failure: string | undefined;
+        const { newMessages } = await agent.runAgent(
+          { context },
+          {
+            onRunErrorEvent: ({ event }) => {
+              failure = event.message;
+            },
+          },
+        );
+        if (failure) throw new Error(failure);
+
+        const answer = newMessages
+          .filter((entry) => entry.role === 'assistant')
+          .map((entry) => entry.content?.trim())
+          .filter(Boolean)
+          .at(-1);
+        if (!answer)
+          throw new Error('The model returned no response. Try again.');
+        return answer;
+      };
+      const answer = await (traceTurn
+        ? traceTurn(user, notification, run)
+        : run());
       append('assistant', answer);
       return answer;
     } finally {
