@@ -1,63 +1,32 @@
-import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
-import { useEffect, useState } from 'react';
 import { HikeAssistant } from '../assistant';
-import { createHikeModel } from '../hikeModel';
-import type {
-  BindBookingActions,
-  BookingContext,
-  HikeModelOptions,
-} from '../hikeModel';
-import type { Route } from '../types';
-import { useBrowserAgent } from '../useBrowserAgent';
-import { useVoiceChat } from '../useVoiceChat';
+import type { BookingChat } from '../useBookingChat';
 import { Conversation } from './Conversation';
-import { PassportOptions } from './PassportOptions';
 import { RouteSuggestions } from './RouteSuggestions';
-import { VoiceControls } from './VoiceControls';
 
-interface BookingAssistantProps extends HikeModelOptions {
-  createAgent(context: BookingContext): BrowserModelsAgent;
-  bindActions?: BindBookingActions;
-  chooseRoute(route: Route): void;
-}
+type BookingAssistantProps = Pick<
+  BookingChat,
+  | 'agent'
+  | 'disabled'
+  | 'hasTools'
+  | 'load'
+  | 'pending'
+  | 'ready'
+  | 'selectRoute'
+  | 'sendText'
+  | 'status'
+>;
 
 export function BookingAssistant({
-  createAgent,
-  bindActions,
-  readState,
-  applyFormUpdate,
-  applyPassportData,
-  chooseRoute,
+  agent,
+  disabled,
+  hasTools,
+  load,
+  pending,
+  ready,
+  selectRoute,
+  sendText,
+  status,
 }: BookingAssistantProps) {
-  const [booking] = useState(() =>
-    createHikeModel({
-      readState,
-      applyFormUpdate,
-      applyPassportData,
-    }),
-  );
-  const agent = useBrowserAgent(() => createAgent(booking.context));
-  const [model] = useState(() =>
-    booking.connect(agent, bindActions?.(booking.context)),
-  );
-  const [controller] = useState(() => new AbortController());
-  const { signal } = controller;
-
-  const pending = agent.isRunning;
-  const send = (
-    text: string,
-    options?: { visible?: boolean; notification?: boolean },
-  ) => model.sendMessage(text, signal, options);
-
-  const voice = useVoiceChat({
-    enabled: model.canTranscribe,
-    signal,
-    prepare: model.prepareVoice,
-    transcribe: model.transcribe,
-    send,
-  });
-
-  const [ready, setReady] = useState(false);
   const engineId = ready ? agent.engine().id : undefined;
   const runtime =
     engineId === 'prompt-api'
@@ -65,53 +34,6 @@ export function BookingAssistant({
       : engineId?.startsWith('web-llm:')
         ? 'WebLLM'
         : engineId;
-  const [busy, setBusy] = useState(false);
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [status, setStatus] = useState('');
-  const actionsDisabled = busy || pending || (voice.busy && !voice.recording);
-
-  useEffect(() => {
-    return () => {
-      controller.abort();
-      void model.unload().catch(() => {});
-    };
-  }, [controller, model]);
-
-  async function prepareChat() {
-    setBusy(true);
-    setStatus('Loading the on-device model…');
-    try {
-      await model.prepareChat(signal);
-      setReady(true);
-      setStatus('');
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function selectRoute(route: Route) {
-    if (actionsDisabled) return;
-    voice.pause('');
-    chooseRoute(route);
-    setBusy(true);
-    setStatus('');
-    try {
-      const name = route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';
-      const answer = await send(`Select route: ${name}`, {
-        notification: true,
-      });
-      if (voiceMode) {
-        await voice.play(answer);
-        await voice.listen();
-      }
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <section className="card chat-panel" aria-label="Assistant">
@@ -120,55 +42,22 @@ export function BookingAssistant({
         <h2>Hike assistant</h2>
         {runtime && <small className="runtime-label">{runtime}</small>}
       </div>
-      {model.canTranscribe && (
-        <div className="mode-toggle" role="group" aria-label="Chat mode">
-          <button
-            type="button"
-            className={!voiceMode ? 'mode-active' : undefined}
-            aria-pressed={!voiceMode}
-            disabled={actionsDisabled}
-            onClick={() => {
-              voice.pause('');
-              setVoiceMode(false);
-            }}
-          >
-            Text
-          </button>
-          <button
-            type="button"
-            className={voiceMode ? 'mode-active' : undefined}
-            aria-pressed={voiceMode}
-            disabled={actionsDisabled}
-            onClick={() => setVoiceMode(true)}
-          >
-            Voice
-          </button>
-        </div>
-      )}
       {!ready && (
         <button
           type="button"
-          className="voice-primary"
-          disabled={busy}
-          onClick={prepareChat}
+          className="primary-action"
+          disabled={disabled}
+          onClick={load}
         >
           Load chat model
         </button>
       )}
-      {ready && model.hasTools() && (
-        <RouteSuggestions chooseRoute={selectRoute} />
-      )}
-      {ready && voiceMode && (
-        <VoiceControls voice={voice} disabled={busy || pending} />
+      {ready && hasTools && (
+        <RouteSuggestions chooseRoute={selectRoute} disabled={disabled} />
       )}
       {status && (
         <p className="status" role="status">
           {status}
-        </p>
-      )}
-      {voiceMode && voice.status && (
-        <p className="status" role="status">
-          {voice.status}
         </p>
       )}
       {pending && (
@@ -177,36 +66,7 @@ export function BookingAssistant({
         </p>
       )}
       <Conversation agent={agent} />
-      {ready && !voiceMode && (
-        <HikeAssistant
-          disabled={busy || pending || voice.busy}
-          send={(text) => {
-            setStatus('');
-            void send(text).catch((error: unknown) =>
-              setStatus(error instanceof Error ? error.message : String(error)),
-            );
-          }}
-        />
-      )}
-      {ready && model.canReadPassport && (
-        <PassportOptions
-          disabled={actionsDisabled}
-          pauseVoice={() => voice.pause('')}
-          setBusy={setBusy}
-          loadSample={applyPassportData}
-          read={(file) => model.readPassport(file, signal)}
-          onSaved={async () => {
-            const answer = await send(
-              'The passport photo was read and its details were saved in the form.',
-              { visible: false, notification: true },
-            );
-            if (voiceMode) {
-              await voice.play(answer);
-              await voice.resume();
-            }
-          }}
-        />
-      )}
+      {ready && <HikeAssistant disabled={disabled} send={sendText} />}
     </section>
   );
 }

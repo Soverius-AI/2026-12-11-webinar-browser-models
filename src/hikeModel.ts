@@ -5,7 +5,6 @@ import type {
   FormState,
   FormToolResult,
   FormUpdateTool,
-  PassportFields,
   RegistrationFields,
 } from './types';
 
@@ -29,7 +28,6 @@ export interface HikeModelOptions {
   applyFormUpdate(
     values: Partial<RegistrationFields>,
   ): FormState | { error: string };
-  applyPassportData(fields: PassportFields): FormState;
 }
 
 const editableFields = {
@@ -91,7 +89,7 @@ const updateHikeArgs = z
   .partial()
   .strict();
 
-const passportFieldsSchema = z.object({
+export const passportFieldsSchema = z.object({
   givenName: textField.min(1),
   surname: textField.min(1),
   birthDate: dateField,
@@ -100,7 +98,6 @@ const passportFieldsSchema = z.object({
 export function createHikeModel({
   readState,
   applyFormUpdate,
-  applyPassportData,
 }: HikeModelOptions) {
   const registrations = new Set<string>();
   let appChange = false;
@@ -238,45 +235,10 @@ export function createHikeModel({
       }
     }
 
-    async function readPassport(image: File, signal: AbortSignal) {
-      if (!actions.readPassport)
-        throw new Error('Passport reading is unavailable.');
-      const raw = await actions.readPassport(image, signal);
-      signal.throwIfAborted();
-      const parsed = passportFieldsSchema.safeParse(raw);
-      if (!parsed.success) {
-        throw new Error(
-          'The passport name or birth date was unreadable. Try a clearer photo.',
-        );
-      }
-      applyPassportData(parsed.data);
-    }
-
-    async function prepareVoice(signal: AbortSignal) {
-      await actions.loadVoice?.(signal);
-    }
-
-    async function transcribe(clip: Blob, signal: AbortSignal) {
-      if (!actions.transcribe)
-        throw new Error('Voice transcription is unavailable.');
-      const text = (await actions.transcribe(clip, signal)).trim();
-      signal.throwIfAborted();
-      if (!text) throw new Error('No speech was transcribed. Try again.');
-      return text;
-    }
-
     return {
       prepareChat,
       sendMessage,
       hasTools: () => registrations.size > 0,
-      canReadPassport: Boolean(actions.readPassport),
-      readPassport,
-      canTranscribe: Boolean(actions.transcribe),
-      prepareVoice,
-      transcribe,
-      async unload() {
-        await actions.unload?.();
-      },
     };
   }
 
