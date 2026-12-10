@@ -9,14 +9,20 @@ import type { BindBookingActions, BookingContext } from './hikeModel';
 const prompt =
   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';
 
+const qwenGeneration = {
+  do_sample: false,
+  tokenizer_encode_kwargs: { enable_thinking: false },
+};
+
 export const createAgent = ({ updateHike }: BookingContext) => {
   const agent = new BrowserModelsAgent({
     runtimes: [
       promptApiRuntime(),
-      transformersRuntime('onnx-community/SmolLM2-360M-Instruct-ONNX', {
+      transformersRuntime('onnx-community/Qwen3-0.6B-ONNX', {
         device: 'wasm',
-        dtype: 'q4',
+        dtype: 'q8',
         maxNewTokens: 96,
+        generation: qwenGeneration,
       }),
     ],
     localTools: [updateHike],
