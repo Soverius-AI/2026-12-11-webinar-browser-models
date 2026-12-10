@@ -1,19 +1,16 @@
 import type {
   FieldName,
   FormState,
+  PassportFields,
   RegistrationFields,
   TrainingCertificate,
 } from './types';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { HikeAssistant } from './assistant';
+import type { HikeModelSetup } from './hikeModel';
 import { RegistrationForm } from './components/RegistrationForm';
 
-const samplePassport = {
-  givenName: 'Alex',
-  surname: 'Berger',
-  birthDate: '2009-06-15',
-};
 const sampleCertificate = {
   holder: 'Alex Berger',
   course: 'Mountain Skills Fundamentals',
@@ -63,9 +60,7 @@ function hikeStatus(
   const missing: string[] = requiredFields.filter((key) => !form[key].trim());
   if (minor && form.route === 'valley') {
     missing.push(
-      ...(['guardianName', 'guardianEmail'] as const).filter(
-        (key) => !form[key].trim(),
-      ),
+      ...(['guardianName'] as const).filter((key) => !form[key].trim()),
     );
   }
   if (showCertificate && !certificate) missing.push('training certificate');
@@ -87,7 +82,7 @@ function hikeStatus(
   };
 }
 
-export function App() {
+export function App({ setup }: { setup?: HikeModelSetup }) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -98,13 +93,14 @@ export function App() {
         route: '',
         phone: '',
         guardianName: '',
-        guardianEmail: '',
       },
     });
   const form = watch();
   const [certificate, setCertificate] = useState<TrainingCertificate | null>(
     null,
   );
+  const [passportDataReceived, setPassportDataReceived] = useState(false);
+  const receivedPassport = useRef(false);
   const [reviewed, setReviewed] = useState(false);
   const [highlighted, setHighlighted] = useState<
     Partial<Record<FieldName, boolean>>
@@ -121,20 +117,25 @@ export function App() {
       formValues,
       currentCertificate.current,
     );
+    const passportDataReceived = receivedPassport.current;
     const { birthDate, hikeDate, route } = formValues;
     return {
+      values: formValues,
+      passportDataReceived,
       hikeDate,
       route,
       ageOnHikeDate: ageOnDate(birthDate, hikeDate),
-      missing,
+      missing: passportDataReceived ? missing : ['passport'],
       errors,
+      complete:
+        passportDataReceived && missing.length === 0 && errors.length === 0,
     };
   }
 
   function applyFormUpdate(values: Partial<RegistrationFields>) {
     const next = { ...getValues(), ...values };
     if (
-      ('guardianName' in values || 'guardianEmail' in values) &&
+      'guardianName' in values &&
       !(
         next.route === 'valley' &&
         hikeStatus(next, currentCertificate.current).minor
@@ -146,6 +147,13 @@ export function App() {
     }
     update(values, { highlight: true });
     return readState(next);
+  }
+
+  function applyPassportData(fields: PassportFields) {
+    receivedPassport.current = true;
+    setPassportDataReceived(true);
+    update(fields, { highlight: true });
+    return readState();
   }
 
   useEffect(() => {
@@ -175,7 +183,7 @@ export function App() {
         setTimeout(() => {
           highlightTimers.current.delete(key);
           setHighlighted((current) => ({ ...current, [key]: false }));
-        }, 650),
+        }, 1600),
       );
     }
   }
@@ -187,30 +195,30 @@ export function App() {
   }
 
   const review = handleSubmit((values) => {
-    const current = currentCertificate.current;
-    const { dateError, minor, summit, showCertificate, certificateError } =
-      hikeStatus(values, current);
-    if (
-      dateError ||
-      (minor && summit) ||
-      (showCertificate && (!current || certificateError))
-    )
-      return;
+    if (!readState(values).complete) return;
     setReviewed(true);
   });
 
   return (
     <main>
       <header className="hero">
+        <img
+          className="hero-logo"
+          src="/presenter/soverius-ai-logo.png"
+          alt="Soverius AI"
+          width={2560}
+          height={736}
+        />
         <h1>Guided hikes in the Alps</h1>
       </header>
       <div className="layout">
         <HikeAssistant
+          setup={setup}
           readState={readState}
           applyFormUpdate={applyFormUpdate}
-          showRouteSuggestions={!form.route}
+          showRouteSuggestions
           chooseRoute={(route) => update({ route })}
-          loadSamplePassport={() => update(samplePassport, { highlight: true })}
+          applyPassportData={applyPassportData}
         />
         <RegistrationForm
           route={form.route}
@@ -219,6 +227,7 @@ export function App() {
           onEdit={() => setReviewed(false)}
           review={review}
           reviewed={reviewed}
+          passportDataReceived={passportDataReceived}
           minor={minor}
           summit={summit}
           dateError={dateError}

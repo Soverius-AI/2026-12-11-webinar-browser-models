@@ -1,18 +1,22 @@
 import type { ChangeEvent, FormEvent } from 'react';
-import type { ChatMessage, PassportPreview, Route } from './types';
+import type {
+  ChatMessage,
+  HikeDebugState,
+  PassportPreview,
+  Route,
+} from './types';
 import { useEffect, useRef, useState } from 'react';
 import { createHikeModel, message } from './hikeModel';
 import type { HikeModelOptions } from './hikeModel';
+import samplePassportUrl from './assets/sample-passport.png';
+import { AgentDebugPanel } from './components/AgentDebugPanel';
 import { Conversation } from './components/Conversation';
 import { PassportOptions } from './components/PassportOptions';
 import { RouteSuggestions } from './components/RouteSuggestions';
 
-const greeting = `Hi! I'm your hike assistant. I can explain the routes, help you compare them, and fill in the registration when you’re ready to book. What would you like to know?`;
-
 interface HikeAssistantProps extends HikeModelOptions {
   showRouteSuggestions: boolean;
   chooseRoute(route: Route): void;
-  loadSamplePassport(): void;
 }
 
 function findEnglishVoice(synth: SpeechSynthesis, signal: AbortSignal) {
@@ -99,6 +103,19 @@ function detectPause(stream: MediaStream, onPause: () => void) {
   };
 }
 
+function passportReport(fields: Record<string, string>) {
+  const seen = [
+    fields.givenName && `given name ${fields.givenName}`,
+    fields.surname && `surname ${fields.surname}`,
+    fields.birthDate && `birth date ${fields.birthDate}`,
+  ].filter((part): part is string => Boolean(part));
+  const list =
+    seen.length < 2
+      ? seen[0]
+      : `${seen.slice(0, -1).join(', ')} and ${seen.at(-1)}`;
+  return `I read ${list} on the passport and put that into the form.`;
+}
+
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
@@ -108,24 +125,35 @@ export function HikeAssistant({
   applyFormUpdate,
   showRouteSuggestions,
   chooseRoute,
-  loadSamplePassport,
+  applyPassportData,
+  setup,
 }: HikeAssistantProps) {
+  const [debug, setDebug] = useState<HikeDebugState>({ agents: [] });
   const [model] = useState(() =>
-    createHikeModel({ readState, applyFormUpdate }),
+    createHikeModel({
+      readState,
+      applyFormUpdate,
+      applyPassportData,
+      setup,
+      onDebugChange: setDebug,
+    }),
   );
   const capture = useRef<{ recorder: MediaRecorder; release(): void } | null>(
     null,
   );
   const lifetime = useRef(new AbortController());
   const transcript = useRef<ChatMessage[]>([]);
+  const hiddenMessageIds = useRef(new Set<string>());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<'text' | 'voice'>('text');
   const [voiceReady, setVoiceReady] = useState(false);
   const [recording, setRecording] = useState(false);
   const [speak, setSpeak] = useState(true);
   const [status, setStatus] = useState('');
+  const voiceMode = mode === 'voice';
   const [passportImage, setPassportImage] = useState<File | null>(null);
   const passportInput = useRef<HTMLInputElement | null>(null);
   const [passportPreview, setPassportPreview] =
@@ -154,16 +182,132 @@ export function HikeAssistant({
     return () => URL.revokeObjectURL(passportPreview.url);
   }, [passportPreview]);
 
-  function showSamplePassport() {
+  async function askModel(notice: string, { visible = false } = {}) {
+    const signal = lifetime.current.signal;
+    if (!ready) {
+      setStatus('Loading the on-device model…');
+      await model.prepareChat(signal);
+      setReady(true);
+    }
+    const userMessage = message('user', notice);
+    if (!visible) hiddenMessageIds.current.add(userMessage.id);
+    setStatus('Updating the assistant…');
+    const answer = await model.reply(userMessage, signal, true);
+    transcript.current = [
+      ...transcript.current,
+      userMessage,
+      message('assistant', answer),
+    ];
+    setMessages(transcript.current);
+    setStatus('');
+    await speakAloud(answer);
+  }
+
+  async function ensureAgent(withVoice: boolean) {
+    const signal = lifetime.current.signal;
+    setStatus(
+      withVoice
+        ? 'Preparing voice chat on this device…'
+        : 'Loading the on-device model…',
+    );
+    const [chat, voice] = await Promise.allSettled([
+      ready ? Promise.resolve() : model.prepareChat(signal),
+      withVoice && !voiceReady ? model.prepareVoice(signal) : Promise.resolve(),
+    ]);
+    if (chat.status === 'fulfilled') setReady(true);
+    if (withVoice && voice.status === 'fulfilled') setVoiceReady(true);
+    if (chat.status === 'rejected') throw chat.reason;
+    if (withVoice && voice.status === 'rejected') {
+      setStatus(
+        `Voice unavailable. ${voice.reason.message} You can still type a message.`,
+      );
+      return false;
+    }
+    setStatus('');
+    return withVoice ? voice.status === 'fulfilled' : true;
+  }
+
+  async function startPresenterChat() {
+    setBusy(true);
+    try {
+      await ensureAgent(false);
+    } catch (error) {
+      setStatus(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function chooseMode(next: 'text' | 'voice') {
+    if (next === mode) return;
+    if (next === 'text') stopListening('Switched to text chat.');
+    setMode(next);
+    if (next === 'voice' && ready && !voiceReady) {
+      void ensureAgent(true).catch((error) => setStatus(errorMessage(error)));
+    }
+  }
+
+  async function selectRoute(route: Route) {
+    if (busy && !recording) return;
+    const canUseVoice =
+      voiceMode &&
+      typeof navigator.mediaDevices?.getUserMedia === 'function' &&
+      typeof window.MediaRecorder === 'function';
+    chooseRoute(route);
+    stopListening();
+    setBusy(true);
+    try {
+      const listen = await ensureAgent(canUseVoice);
+      const routeName =
+        route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';
+      await askModel(`Select route: ${routeName}`, { visible: true });
+      if (listen && voiceMode && !lifetime.current.signal.aborted)
+        void record();
+      else setBusy(false);
+    } catch (error) {
+      setStatus(errorMessage(error));
+      setBusy(false);
+    }
+  }
+
+  async function notifyPassportFilled() {
+    await askModel(
+      'The passport photo was read and its details were saved in the form.',
+    );
+  }
+
+  async function showSamplePassport() {
+    if (busy && !recording) return;
+    const listen = voiceMode && voiceReady;
     stopListening();
     setPassportImage(null);
     if (passportInput.current) passportInput.current.value = '';
     setPassportPreview({
-      url: '/sample-passport.png',
+      url: samplePassportUrl,
       label: 'Sample passport',
     });
-    setStatus('');
-    loadSamplePassport();
+    const fields = {
+      givenName: 'Alex',
+      surname: 'Berger',
+      birthDate: '2009-06-15',
+    };
+    applyPassportData(fields);
+    model.recordSamplePassport(fields);
+    setBusy(true);
+    try {
+      await notifyPassportFilled();
+      if (listen && !lifetime.current.signal.aborted) void record();
+      else setBusy(false);
+    } catch (error) {
+      const report = passportReport(fields);
+      transcript.current = [
+        ...transcript.current,
+        message('assistant', report),
+      ];
+      setMessages(transcript.current);
+      setStatus(`Could not update the assistant. ${errorMessage(error)}`);
+      setBusy(false);
+    }
   }
 
   function selectPassport(event: ChangeEvent<HTMLInputElement>) {
@@ -189,61 +333,43 @@ export function HikeAssistant({
       return;
     }
 
+    const listen = voiceMode && voiceReady;
     stopListening();
     setBusy(true);
     setStatus('Preparing passport reading on this device…');
     try {
-      const count = await model.readPassport(
-        passportImage,
-        lifetime.current.signal,
-        () => {
-          setStatus('Reading your passport image…');
-        },
-      );
+      await model.readPassport(passportImage, lifetime.current.signal, () => {
+        setStatus('Reading your passport image…');
+      });
       setPassportImage(null);
       if (passportInput.current) passportInput.current.value = '';
-      setStatus(
-        count === 3
-          ? 'Passport details filled in. Please check them before continuing.'
-          : 'I filled in what I could read. Please check the details and enter any missing fields.',
-      );
+      await notifyPassportFilled();
+      if (listen && !lifetime.current.signal.aborted) void record();
+      else setBusy(false);
     } catch (error) {
       setStatus(`Could not read the passport. ${errorMessage(error)}`);
-    } finally {
       setBusy(false);
     }
   }
 
-  async function activate(withVoice: boolean) {
-    let listen = false;
-    setBusy(true);
-    setStatus(
-      withVoice
-        ? 'Preparing voice chat on this device…'
-        : 'Loading the on-device model…',
-    );
-    try {
-      const signal = lifetime.current.signal;
-      const [chat, voice] = await Promise.allSettled([
-        ready ? Promise.resolve() : model.prepareChat(signal),
-        withVoice && !voiceReady
-          ? model.prepareVoice(signal)
-          : Promise.resolve(),
-      ]);
-      if (chat.status === 'fulfilled') setReady(true);
-      if (withVoice && voice.status === 'fulfilled') setVoiceReady(true);
-      if (chat.status === 'rejected') throw chat.reason;
-      if (voice.status === 'rejected') {
-        setStatus(
-          `Voice unavailable. ${voice.reason.message} You can still type a message.`,
-        );
-      } else setStatus('');
-      listen = withVoice && voice.status === 'fulfilled';
-    } catch (error) {
-      setStatus(`Could not start the assistant. ${errorMessage(error)}`);
-    } finally {
-      if (listen && !lifetime.current.signal.aborted) void record();
-      else setBusy(false);
+  async function speakAloud(answer: string) {
+    if (!speak || !voiceMode || !window.speechSynthesis) return;
+    const signal = lifetime.current.signal;
+    const voice = await findEnglishVoice(window.speechSynthesis, signal);
+    if (signal.aborted) return;
+    if (!voice) {
+      setStatus(
+        'Chrome did not report an on-device English voice. The reply is available in chat.',
+      );
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(answer);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    setStatus('Speaking…');
+    const error = await speakReply(window.speechSynthesis, utterance, signal);
+    if (!signal.aborted) {
+      setStatus(error ? `Chrome could not play the reply (${error}).` : '');
     }
   }
 
@@ -251,42 +377,14 @@ export function HikeAssistant({
     const userMessage = message('user', text);
     setMessages([...transcript.current, userMessage]);
     try {
-      const answer = await model.reply(
-        userMessage,
-        transcript.current,
-        lifetime.current.signal,
-      );
+      const answer = await model.reply(userMessage, lifetime.current.signal);
       transcript.current = [
         ...transcript.current,
         userMessage,
         message('assistant', answer),
       ];
       setMessages(transcript.current);
-      if (voiceTurn && speak && window.speechSynthesis) {
-        const signal = lifetime.current.signal;
-        const voice = await findEnglishVoice(window.speechSynthesis, signal);
-        if (signal.aborted) return;
-        if (voice) {
-          const utterance = new SpeechSynthesisUtterance(answer);
-          utterance.voice = voice;
-          utterance.lang = voice.lang;
-          setStatus('Speaking…');
-          const error = await speakReply(
-            window.speechSynthesis,
-            utterance,
-            signal,
-          );
-          if (!signal.aborted) {
-            setStatus(
-              error ? `Chrome could not play the reply (${error}).` : '',
-            );
-          }
-        } else {
-          setStatus(
-            'Chrome did not report an on-device English voice. The reply is available in chat.',
-          );
-        }
-      }
+      if (voiceTurn) await speakAloud(answer);
     } catch (error) {
       setMessages(transcript.current);
       setDraft(text);
@@ -395,61 +493,105 @@ export function HikeAssistant({
   }
 
   return (
-    <section className="card chat-panel" aria-label="Assistant">
-      <div className="assistant-heading">
-        <span aria-hidden="true">✦</span>
-        <h2>Hike assistant</h2>
-      </div>
-      <div className="voice-controls">
-        <button
-          type="button"
-          className="voice-primary"
-          disabled={
-            !recording &&
-            (busy ||
-              !navigator.mediaDevices?.getUserMedia ||
-              !window.MediaRecorder)
-          }
-          onClick={
-            recording
-              ? () => capture.current?.recorder.stop()
-              : ready && voiceReady
-                ? record
-                : () => activate(true)
-          }
-        >
-          {recording ? 'Stop and send' : 'Start'}
-        </button>
-        {recording && (
-          <button type="button" onClick={() => stopListening()}>
-            Pause voice chat
+    <div className="assistant-stack">
+      <section className="card chat-panel" aria-label="Assistant">
+        <div className="assistant-heading">
+          <span aria-hidden="true">✦</span>
+          <h2>Hike assistant</h2>
+        </div>
+        {(!setup || setup.voice) && (
+          <div className="mode-toggle" role="group" aria-label="Chat mode">
+            <button
+              type="button"
+              className={mode === 'text' ? 'mode-active' : undefined}
+              aria-pressed={mode === 'text'}
+              disabled={busy && !recording}
+              onClick={() => chooseMode('text')}
+            >
+              Text
+            </button>
+            <button
+              type="button"
+              className={mode === 'voice' ? 'mode-active' : undefined}
+              aria-pressed={mode === 'voice'}
+              disabled={busy && !recording}
+              onClick={() => chooseMode('voice')}
+            >
+              Voice
+            </button>
+          </div>
+        )}
+        {setup && !ready ? (
+          <button
+            type="button"
+            className="voice-primary"
+            disabled={busy}
+            onClick={startPresenterChat}
+          >
+            Load chat model
           </button>
+        ) : !setup ? (
+          <p className="route-intro">Choose a hike to start.</p>
+        ) : null}
+        {showRouteSuggestions && (!setup || (ready && setup.tools)) && (
+          <RouteSuggestions chooseRoute={selectRoute} />
         )}
-        {ready && (
-          <label className="speak-option">
-            <input
-              type="checkbox"
-              checked={speak}
-              onChange={(event) => setSpeak(event.target.checked)}
-            />
-            Read replies aloud
-          </label>
+        {ready && voiceMode && (
+          <div className="voice-controls">
+            <button
+              type="button"
+              className="voice-primary"
+              disabled={
+                !recording &&
+                (busy ||
+                  !navigator.mediaDevices?.getUserMedia ||
+                  !window.MediaRecorder)
+              }
+              onClick={
+                recording
+                  ? () => capture.current?.recorder.stop()
+                  : () => {
+                      void (async () => {
+                        try {
+                          if (!(await ensureAgent(true))) return;
+                          await record();
+                        } catch (error) {
+                          setStatus(errorMessage(error));
+                          setBusy(false);
+                        }
+                      })();
+                    }
+              }
+            >
+              {recording ? 'Stop and send' : 'Listen'}
+            </button>
+            {recording && (
+              <button type="button" onClick={() => stopListening()}>
+                Pause voice chat
+              </button>
+            )}
+            <label className="speak-option">
+              <input
+                type="checkbox"
+                checked={speak}
+                onChange={(event) => setSpeak(event.target.checked)}
+              />
+              Read replies aloud
+            </label>
+          </div>
         )}
-      </div>
-      {status && (
-        <p className="status" role="status">
-          {status}
-        </p>
-      )}
-      <Conversation
-        prompt={messages.length ? undefined : greeting}
-        logRef={log}
-        messages={messages}
-      />
-      {showRouteSuggestions && <RouteSuggestions chooseRoute={chooseRoute} />}
-      <details className="text-alternative">
-        <summary>Type instead</summary>
-        {ready ? (
+        {status && (
+          <p className="status" role="status">
+            {status}
+          </p>
+        )}
+        <Conversation
+          logRef={log}
+          messages={messages.filter(
+            (item) => !hiddenMessageIds.current.has(item.id),
+          )}
+        />
+        {ready && !voiceMode && (
           <form className="composer" onSubmit={send}>
             <label>
               Message{' '}
@@ -457,27 +599,27 @@ export function HikeAssistant({
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Type a message"
+                disabled={busy}
               />
             </label>
             <button type="submit" disabled={busy || !draft.trim()}>
               Send
             </button>
           </form>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => activate(false)}>
-            Start text chat
-          </button>
         )}
-      </details>
-      <PassportOptions
-        busy={busy && !recording}
-        passportInput={passportInput}
-        passportImage={passportImage}
-        passportPreview={passportPreview}
-        showSamplePassport={showSamplePassport}
-        selectPassport={selectPassport}
-        readPassport={readPassport}
-      />
-    </section>
+        {ready && (!setup || setup.passport) && (
+          <PassportOptions
+            busy={busy && !recording}
+            passportInput={passportInput}
+            passportImage={passportImage}
+            passportPreview={passportPreview}
+            showSamplePassport={showSamplePassport}
+            selectPassport={selectPassport}
+            readPassport={readPassport}
+          />
+        )}
+      </section>
+      <AgentDebugPanel debug={debug} />
+    </div>
   );
 }

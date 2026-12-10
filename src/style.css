@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
   font-family: 'Avenir Next', Avenir, system-ui, sans-serif;
-  color: #23332d;
-  background: #f4f2eb;
+  color: #142642;
+  background: #eef3fa;
 }
 
 * {
@@ -22,13 +22,13 @@ main {
   margin-bottom: 20px;
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 92% 10%, #496c50, transparent 62%), #193a30;
-  color: #fcf8ed;
+    radial-gradient(ellipse at 92% 10%, #3568a7, transparent 62%), #152f59;
+  color: #ffffff;
 }
 
 .hero p {
   margin: 0 0 8px;
-  color: #d3e2be;
+  color: #dce9fc;
   font-size: 0.79rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -55,10 +55,10 @@ h2 {
 
 .card {
   padding: clamp(17px, 2.8vw, 30px);
-  border: 1px solid #e1ded1;
+  border: 1px solid #d4deed;
   border-radius: 20px;
-  background: #fffefa;
-  box-shadow: 0 8px 26px #252f2410;
+  background: #ffffff;
+  box-shadow: 0 8px 26px #172d5110;
 }
 
 .grid {
@@ -78,7 +78,7 @@ h2 {
   margin-bottom: 13px;
 }
 .divider {
-  border-top: 1px solid #ebe8de;
+  border-top: 1px solid #e2e9f4;
   margin: 20px 0;
 }
 label {
@@ -99,21 +99,21 @@ select {
   width: 100%;
   min-width: 0;
   padding: 8px 10px;
-  border: 1px solid #d5dacd;
-  background: #fdfcf8;
+  border: 1px solid #bdcbe0;
+  background: #ffffff;
   color: inherit;
   font-weight: 500;
 }
 :focus-visible {
-  outline: 2px solid #538467;
+  outline: 2px solid #2b5098;
   outline-offset: 3px;
 }
 
 button {
   padding: 8px 13px;
-  border: 1px solid #d9e3d4;
-  background: #edf3e9;
-  color: #264b37;
+  border: 1px solid #cbd9ee;
+  background: #edf3fd;
+  color: #224681;
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
@@ -128,19 +128,19 @@ button:disabled {
 }
 .review {
   margin-top: 18px;
-  background: #214a39;
+  background: #2b5098;
   color: #fff;
   padding-inline: 16px;
 }
 .conditional {
   padding: 14px;
-  background: #f1f5ed;
-  border: 1px solid #dce6d7;
+  background: #eef4fd;
+  border: 1px solid #d6e2f5;
   border-radius: 12px;
 }
 .conditional small {
   display: block;
-  color: #405c50;
+  color: #49617f;
   line-height: 1.5;
 }
 .assistant-heading {
@@ -155,14 +155,14 @@ button:disabled {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #284f3b;
-  color: #fff9e6;
+  background: #2b5098;
+  color: #ffffff;
 }
 .bubble {
   margin: 0;
   padding: 16px;
   border-radius: 4px 14px 14px;
-  background: #fffefa;
+  background: #ffffff;
   line-height: 1.5;
 }
 .error {
@@ -190,11 +190,21 @@ button:disabled {
   min-height: clamp(205px, 30vw, 290px);
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
   background:
-    linear-gradient(90deg, #10271ded, #12291d52 70%, #12291d15),
+    linear-gradient(90deg, #0e234af5, #15396887 70%, #1b40722c),
     url('/alpine-trail.jpg') center 53% / cover,
-    #193a30;
+    #152f59;
+}
+.hero-logo {
+  display: block;
+  width: clamp(112px, 17vw, 154px);
+  height: auto;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff;
 }
 .hero h1 {
   max-width: 13ch;
@@ -202,7 +212,7 @@ button:disabled {
 }
 .hero p {
   margin: 11px 0 0;
-  color: #fff8df;
+  color: #f5f8ff;
   font-size: 0.99rem;
   font-weight: 550;
   letter-spacing: 0;
@@ -223,7 +233,7 @@ button:disabled {
   margin-bottom: 12px;
 }
 .conversation .user {
-  background: #d3e2ce;
+  background: #d7e5fb;
   margin-left: 18px;
 }
 .conversation strong {
@@ -261,9 +271,9 @@ button:disabled {
   font-size: 0.79rem;
 }
 .voice-primary {
-  background: #214a39;
+  background: #2b5098;
   color: #fff;
-  border-color: #214a39;
+  border-color: #2b5098;
 }
 details.passport-upload {
   display: block;
@@ -287,16 +297,16 @@ details.passport-upload {
 .passport-preview img {
   display: block;
   width: 100%;
-  max-height: 210px;
+  max-height: 360px;
   object-fit: contain;
-  border: 1px solid #d5dacd;
+  border: 1px solid #bdcbe0;
   border-radius: 9px;
-  background: #fdfcf8;
+  background: #ffffff;
 }
 .passport-preview figcaption {
   margin-top: 5px;
   font-size: 0.79rem;
-  color: #405c50;
+  color: #49617f;
 }
 
 main {
@@ -318,15 +328,39 @@ main {
   gap: 24px;
 }
 .chat-panel {
-  background: #f9fcf6;
-  border-color: #cbd9c5;
-  box-shadow: 0 10px 32px #283c2b13;
+  background: #f7faff;
+  border-color: #bdcee9;
+  box-shadow: 0 10px 32px #203d7013;
 }
 .chat-panel .assistant-heading {
   margin-bottom: 14px;
 }
 .chat-panel h2 {
   font-size: 1.32rem;
+}
+.mode-toggle {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0 0 14px;
+  padding: 3px;
+  border: 1px solid #acbfdf;
+  border-radius: 12px;
+  background: #eaf1fc;
+}
+.mode-toggle button {
+  min-height: 40px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #49617f;
+  box-shadow: none;
+}
+.mode-toggle button.mode-active {
+  background: #ffffff;
+  color: #193862;
+  box-shadow: 0 1px 2px #203d7022;
 }
 .voice-controls {
   display: flex;
@@ -351,22 +385,27 @@ main {
 }
 .conversation .assistant,
 .conversation .form-prompt {
-  background: #eaf1e4;
+  background: #e7effc;
 }
 .conversation .user {
   justify-self: end;
+}
+.route-intro {
+  margin: 0 0 10px;
+  color: #49617f;
+  font-size: 0.92rem;
 }
 .route-suggestions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 12px;
+  margin: 0 0 16px;
 }
 .route-suggestion {
   overflow: hidden;
   padding: 0;
   text-align: left;
-  background: #fffefa;
+  background: #ffffff;
 }
 .route-suggestion img {
   display: block;
@@ -402,8 +441,8 @@ main {
 }
 .registration {
   padding: clamp(16px, 2vw, 23px);
-  background: #eeece4;
-  border-color: #e1ded2;
+  background: #e8eef7;
+  border-color: #d5dfef;
   box-shadow: none;
 }
 .registration-title {
@@ -416,19 +455,19 @@ main {
 .registration input,
 .registration select {
   min-height: 36px;
-  background: #f8f6f0;
+  background: #f7faff;
 }
 .registration .review {
-  color: #264b37;
-  border-color: #aebfb0;
+  color: #224681;
+  border-color: #a9bfdf;
   background: transparent;
 }
 .registration .review:hover:not(:disabled) {
-  background: #e4ecdf;
+  background: #e0ebfc;
 }
 .registration-help {
   margin: 0 0 16px;
-  color: #405c50;
+  color: #49617f;
   font-size: 0.88rem;
   line-height: 1.45;
 }
@@ -447,20 +486,211 @@ main {
   }
 }
 
-.registration input,
-.registration select {
-  transition:
-    background-color 280ms ease-out,
-    box-shadow 280ms ease-out;
+.assistant-stack {
+  display: grid;
+  gap: 16px;
+}
+.debug-panel {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid #c2d3eb;
+  border-radius: 16px;
+  background: #f5f8fe;
+}
+.debug-panel-heading,
+.debug-box-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.debug-panel-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.debug-empty,
+.debug-error {
+  margin: 0;
+  color: #49617f;
+  font-size: 0.85rem;
+}
+.debug-error {
+  color: #8e332c;
+}
+.debug-status {
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: #e0eafb;
+  color: #34527d;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.debug-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.debug-box,
+.debug-registry {
+  min-width: 0;
+  border: 1px solid #cddbf0;
+  border-radius: 10px;
+  background: #fff;
+}
+.debug-box-heading,
+.debug-registry > summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+}
+.debug-box-heading::before {
+  content: '▸';
+  color: #49617f;
+}
+.debug-box[open] > .debug-box-heading::before {
+  content: '▾';
+}
+.debug-box-heading strong {
+  margin-right: auto;
+}
+.debug-box-content,
+.debug-registry > :not(summary) {
+  padding: 0 12px 10px;
+}
+.debug-box-content {
+  display: grid;
+  gap: 8px;
+}
+.debug-registry {
+  margin-top: 12px;
+}
+.debug-events {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.debug-event {
+  border-radius: 8px;
+  background: #e7effa;
+}
+.debug-event details {
+  min-width: 0;
+}
+.debug-event-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.debug-event-summary::-webkit-details-marker {
+  display: none;
+}
+.debug-event-preview {
+  min-width: 0;
+  overflow: hidden;
+  color: #142642;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.debug-event-time,
+.debug-event-meta {
+  margin: 0;
+  color: #49617f;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.debug-event-details {
+  display: grid;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.debug-event-body {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 8px;
+  background: #142642;
+  color: #e7effa;
+  font:
+    0.72rem/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.debug-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.debug-badge-system {
+  background: #dce6f6;
+  color: #415a80;
+}
+.debug-badge-user {
+  background: #d7e7f2;
+  color: #1f4d6d;
+}
+.debug-badge-assistant {
+  background: #d8edd8;
+  color: #245536;
+}
+.debug-badge-tool {
+  background: #f3e2c4;
+  color: #6a4b16;
+}
+.debug-badge-register {
+  background: #e4d8f2;
+  color: #4d3270;
+}
+@media (max-width: 520px) {
+  .debug-event-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .debug-event-time {
+    display: none;
+  }
+}
+
+@keyframes field-filled {
+  0% {
+    background-color: #e9f4ff;
+    box-shadow: 0 0 0 0 rgb(98 144 79 / 0%);
+  }
+  35% {
+    background-color: #dcecff;
+    box-shadow: 0 0 0 3px #5488d6;
+  }
+  100% {
+    background-color: #f7faff;
+    box-shadow: 0 0 0 0 rgb(98 144 79 / 0%);
+  }
 }
 .registration [data-autofilled='true'] {
-  transition-duration: 0s;
-  background-color: #e0efd3;
-  box-shadow: 0 0 0 2px #62904f;
+  animation: field-filled 1.6s ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .registration input,
-  .registration select {
-    transition: none;
+  .registration [data-autofilled='true'] {
+    animation: none;
+    background-color: #e1edff;
+    box-shadow: 0 0 0 2px #5488d6;
   }
 }

@@ -10,22 +10,23 @@ export function RouteSuggestions({ chooseRoute }: RouteSuggestionsProps) {
       <button
         type="button"
         className="route-suggestion"
+        onClick={() => chooseRoute('summit')}
+      >
+        <img src="/alpine-trail.jpg" alt="" width="420" height="210" />
+        <span>
+          Summit ascent<small>Challenging climb to the summit · Ages 18+</small>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className="route-suggestion"
         onClick={() => chooseRoute('valley')}
       >
         <img src="/valley-walk.jpg" alt="" width="420" height="210" />
         <span>
           Scenic valley walk
           <small>Easy trail with meadow and mountain views</small>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="route-suggestion"
-        onClick={() => chooseRoute('summit')}
-      >
-        <img src="/alpine-trail.jpg" alt="" width="420" height="210" />
-        <span>
-          Summit ascent<small>Challenging climb to the summit · Ages 18+</small>
         </span>
       </button>
     </div>

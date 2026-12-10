@@ -13,6 +13,7 @@ interface RegistrationFormProps {
   onEdit(): void;
   review(event: FormEvent<HTMLFormElement>): void;
   reviewed: boolean;
+  passportDataReceived: boolean;
   minor: boolean;
   summit: boolean;
   dateError: boolean;
@@ -29,6 +30,7 @@ export function RegistrationForm({
   onEdit,
   review,
   reviewed,
+  passportDataReceived,
   minor,
   summit,
   dateError,
@@ -47,6 +49,11 @@ export function RegistrationForm({
       <h2 className="registration-title">Registration</h2>
       <p className="registration-help" id="registration-help">
         The assistant fills this in as you talk. You can edit any field.
+      </p>
+      <p className="registration-help" role="status">
+        {passportDataReceived
+          ? 'Passport details received'
+          : 'Passport photo required'}
       </p>
       <div className="grid">
         <label className="wide">
@@ -135,15 +142,6 @@ export function RegistrationForm({
                 required
               />
             </label>
-            <label>
-              Email{' '}
-              <input
-                type="email"
-                {...register('guardianEmail', { onChange: onEdit })}
-                data-autofilled={highlighted.guardianEmail || undefined}
-                required
-              />
-            </label>
           </section>
         )}
         {showCertificate && (
@@ -185,6 +183,7 @@ export function RegistrationForm({
       <button
         className="review"
         disabled={Boolean(
+          !passportDataReceived ||
           dateError ||
           (minor && summit) ||
           (showCertificate && (!certificate || certificateError)),
