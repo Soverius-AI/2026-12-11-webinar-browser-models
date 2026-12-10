@@ -126,7 +126,7 @@ export function HikeAssistant({
   showRouteSuggestions,
   chooseRoute,
   applyPassportData,
-  setup,
+  createModel,
 }: HikeAssistantProps) {
   const [debug, setDebug] = useState<HikeDebugState>({ agents: [] });
   const [model] = useState(() =>
@@ -134,7 +134,7 @@ export function HikeAssistant({
       readState,
       applyFormUpdate,
       applyPassportData,
-      setup,
+      createModel,
       onDebugChange: setDebug,
     }),
   );
@@ -146,7 +146,7 @@ export function HikeAssistant({
   const hiddenMessageIds = useRef(new Set<string>());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(!model.requiresLoad);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'text' | 'voice'>('text');
   const [voiceReady, setVoiceReady] = useState(false);
@@ -163,15 +163,14 @@ export function HikeAssistant({
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
-    model.registerTools(controller.signal);
-    if (!setup || setup.voice) window.speechSynthesis?.getVoices();
+    if (model.canTranscribe) window.speechSynthesis?.getVoices();
     return () => {
       controller.abort();
       capture.current?.release();
       void model.unload().catch(() => {});
       window.speechSynthesis?.cancel();
     };
-  }, [model, setup]);
+  }, [model]);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -242,9 +241,6 @@ export function HikeAssistant({
     if (next === mode) return;
     if (next === 'text') stopListening('Switched to text chat.');
     setMode(next);
-    if (next === 'voice' && ready && !voiceReady) {
-      void ensureAgent(true).catch((error) => setStatus(errorMessage(error)));
-    }
   }
 
   async function selectRoute(route: Route) {
@@ -375,21 +371,12 @@ export function HikeAssistant({
 
   async function respond(text: string, voiceTurn = false) {
     const userMessage = message('user', text);
-    setMessages([...transcript.current, userMessage]);
-    try {
-      const answer = await model.reply(userMessage, lifetime.current.signal);
-      transcript.current = [
-        ...transcript.current,
-        userMessage,
-        message('assistant', answer),
-      ];
-      setMessages(transcript.current);
-      if (voiceTurn) await speakAloud(answer);
-    } catch (error) {
-      setMessages(transcript.current);
-      setDraft(text);
-      throw error;
-    }
+    transcript.current = [...transcript.current, userMessage];
+    setMessages(transcript.current);
+    const answer = await model.reply(userMessage, lifetime.current.signal);
+    transcript.current = [...transcript.current, message('assistant', answer)];
+    setMessages(transcript.current);
+    if (voiceTurn) await speakAloud(answer);
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -398,9 +385,10 @@ export function HikeAssistant({
     if (!text || !ready || busy || recording) return;
     setDraft('');
     setBusy(true);
-    setStatus('');
+    setStatus('Waiting for reply…');
     try {
       await respond(text);
+      setStatus('');
     } catch (error) {
       setStatus(errorMessage(error));
     } finally {
@@ -448,7 +436,7 @@ export function HikeAssistant({
             type: recorder.mimeType || chunks[0]?.type,
           });
           if (!clip.size) throw new Error('No audio was captured.');
-          const text = await model.transcribe(clip);
+          const text = await model.transcribe(clip, signal);
           setStatus('');
           await respond(text, true);
           listen = true;
@@ -499,7 +487,7 @@ export function HikeAssistant({
           <span aria-hidden="true">✦</span>
           <h2>Hike assistant</h2>
         </div>
-        {(!setup || setup.voice) && (
+        {model.canTranscribe && (
           <div className="mode-toggle" role="group" aria-label="Chat mode">
             <button
               type="button"
@@ -521,7 +509,7 @@ export function HikeAssistant({
             </button>
           </div>
         )}
-        {setup?.chat && !ready ? (
+        {!ready && (
           <button
             type="button"
             className="voice-primary"
@@ -530,10 +518,8 @@ export function HikeAssistant({
           >
             Load chat model
           </button>
-        ) : !setup ? (
-          <p className="route-intro">Choose a hike to start.</p>
-        ) : null}
-        {showRouteSuggestions && (!setup || (ready && setup.tools)) && (
+        )}
+        {showRouteSuggestions && ready && model.hasTools() && (
           <RouteSuggestions chooseRoute={selectRoute} />
         )}
         {ready && voiceMode && (
@@ -607,7 +593,7 @@ export function HikeAssistant({
             </button>
           </form>
         )}
-        {ready && (!setup || setup.passport) && (
+        {ready && model.canReadPassport && (
           <PassportOptions
             busy={busy && !recording}
             passportInput={passportInput}

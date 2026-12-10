@@ -1,74 +1,51 @@
 # Guided hike live-coding walkthrough
 
-Check out `presenter/00-starter`. Run `npm run dev` and open the URL Vite prints in desktop Chrome. Edit only `src/presenter.ts` during the walkthrough. Starting with Basic chat, reload the presenter tab after each edit if Vite has not refreshed it, then click **Load chat model**. The registration resets on reload, so each section can start with an empty form.
+Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL in desktop Chrome. Keep the [presenter desk](/presenter/index.html) visible on your presenter screen. Each desk step has an excerpt of the edit, a complete copyable checkpoint, and a solution branch.
+
+## 0. Start with the chat UI
+
+Send a message. It appears under **You**. In `src/presenterModel.ts`, show the app’s interface:
+
+```ts
+export interface ChatModel {
+  reply(message: string): Promise<string>;
+}
+```
+
+Open `src/presenter.ts`. Its `createPresenterModel` export starts as `undefined`. You will implement that factory and the model methods in this file. The app supplies the UI, form, validation, file picker, and microphone recorder.
+
+## 1. Implement basic chat
+
+Create a `BrowserModelsAgent` using `promptApiRuntime()`. Write `load()` to prepare the agent when you click **Load chat model**. In `reply(text)`, set the system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
+
+Ask **Which hike is easier? Compare them in one sentence.** Show the input, reply, and debugger. The chat transcript stays visible. Each request supplies its own message pair.
+
+## 2. Register the form tool
+
+Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` after preparing the agent to expose it through WebMCP when available. Add a short tool instruction and the result of `readForm()` to the current system prompt.
+
+Say **My name is Alex Berger. I was born on June 15, 2009.** Show the tool arguments, the saved fields, and their highlights.
+
+## 3. Implement passport image processing
+
+Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Send the uploaded file and an extraction prompt, collect the model’s JSON response, and return the parsed object. The app validates it before applying it.
+
+Upload the specimen from the desk sidebar, then click **Read passport**. Show the preview and the three updated fields. The **Load sample passport** shortcut applies fixture values.
+
+## 4. Implement voice transcription
+
+Create a separate audio-capable `PromptApiEngine`. Implement `loadVoice()` and `transcribe(clip, signal)`. Send the audio with an English transcription prompt and return the spoken words.
+
+Switch to **Voice**, click **Listen**, then say **Which hike is easier?** Show the transcribed text entering chat and the reply.
 
 ## Solution branches
 
-Each branch runs its checkpoint at the same plain URL. The [presenter desk](/presenter/index.html) shows the matching code and branch. Use the starter for live coding. Use a solution branch to rehearse or recover a step from a clean checkout.
+| Checkpoint                | Branch                             |
+| ------------------------- | ---------------------------------- |
+| Text-only starter         | `presenter/00-starter`             |
+| Async chat model          | `presenter/01-basic-chat`          |
+| Tool calling              | `presenter/02-tool-calling`        |
+| Passport image processing | `presenter/03-image-processing`    |
+| Voice transcription       | `presenter/04-voice-transcription` |
 
-| Desk checkpoint          | Branch                             |
-| ------------------------ | ---------------------------------- |
-| 00 · Set up the demo     | `presenter/00-starter`             |
-| 01 · Basic chat          | `presenter/01-basic-chat`          |
-| 02 · Tool calling        | `presenter/02-tool-calling`        |
-| 03 · Image processing    | `presenter/03-image-processing`    |
-| 04 · Voice transcription | `presenter/04-voice-transcription` |
-
-In the starter, type and send a message to show the chat UI before you add a model. The message appears in the transcript.
-
-## 1. Load a model and send a prompt
-
-Add this import and replace the empty setup object.
-
-```ts
-import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';
-import type { HikeModelSetup } from './hikeModel';
-
-export const presenterSetup: HikeModelSetup = {
-  chat: {
-    runtime: () => promptApiRuntime(),
-    prompt:
-      'You are a concise guided-hike assistant. The Scenic Valley Walk is an easy walk with meadow and mountain views. The Summit Ascent is challenging and requires hikers to be 18 on the hike date.',
-  },
-};
-```
-
-Click **Load chat model**, then type **Which hike is easier? Compare them in one sentence.** Open the latest booking turn in the debugger to show the system prompt and user message. The chat is displayed in the UI and each model request starts with the latest message.
-
-## 2. Register a tool
-
-Add this property to the setup object.
-
-```ts
-  tools: ({ updateHike }) => [updateHike],
-```
-
-Type **My name is Alex Berger. I was born on June 15, 2009.** Show the tool arguments and watch the fields fill in. The existing `update_hike` tool validates the patch and writes to the React Hook Form state. The presenter harness also adds a short tool instruction and the current form state to each one-shot request. The debugger lists local agent tool binding and browser WebMCP registration independently.
-
-## 3. Add a passport image session
-
-Add this property.
-
-```ts
-  passport: {
-    runtime: () => promptApiRuntime({ images: true }),
-    prompt: 'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',
-  },
-```
-
-Expand **Upload a passport photo instead**, choose `public/sample-passport.png`, and click **Read passport**. Watch the preview and the three fields. Use an actual file upload here. **Load sample passport** fills fixture values directly. Image processing uses its own agent and validates the extracted fields before applying them.
-
-## 4. Add a voice transcription session
-
-Add this property.
-
-```ts
-  voice: {
-    runtime: () => promptApiRuntime({ audio: true, languages: ['en'] }),
-    prompt: 'Transcribe the audio in English. Return only the spoken words.',
-  },
-```
-
-Click **Voice**, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak **Which hike is easier?** and click **Stop and send** if it is still listening. Show the transcribed user message and the separate speech trace. The text is sent through the same one-shot chat path as typed input.
-
-Rehearse the model downloads and microphone permission in the Chrome profile you will use live. For a fresh live-coding start, reset the exported setup object to `{}` and remove the runtime import.
+The plain Vite URL runs whichever checkpoint is checked out. To recover during the webinar, copy the full file from the relevant desk step.

@@ -38,8 +38,7 @@ export function AgentDebugPanel({ debug }: { debug: HikeDebugState }) {
         <details className="debug-registry">
           <summary>Tool registration</summary>
           <p className="debug-empty">
-            WebMCP tools register when the page opens. Local tools attach when
-            the booking agent is created.
+            The model implementation registers its tools when it loads.
           </p>
           <ol className="debug-events">
             {registry.events.map((event) => (
