@@ -200,43 +200,31 @@ export function App({ setup }: { setup?: HikeModelSetup }) {
   });
 
   return (
-    <main>
-      <header className="hero">
-        <img
-          className="hero-logo"
-          src="/presenter/soverius-ai-logo.png"
-          alt="Soverius AI"
-          width={2560}
-          height={736}
-        />
-        <h1>Guided hikes in the Alps</h1>
-      </header>
-      <div className="layout">
-        <HikeAssistant
-          setup={setup}
-          readState={readState}
-          applyFormUpdate={applyFormUpdate}
-          showRouteSuggestions
-          chooseRoute={(route) => update({ route })}
-          applyPassportData={applyPassportData}
-        />
-        <RegistrationForm
-          route={form.route}
-          register={register}
-          highlighted={highlighted}
-          onEdit={() => setReviewed(false)}
-          review={review}
-          reviewed={reviewed}
-          passportDataReceived={passportDataReceived}
-          minor={minor}
-          summit={summit}
-          dateError={dateError}
-          showCertificate={showCertificate}
-          certificate={certificate}
-          certificateError={certificateError}
-          loadSampleCertificate={loadSampleCertificate}
-        />
-      </div>
-    </main>
+    <div className="layout">
+      <HikeAssistant
+        setup={setup}
+        readState={readState}
+        applyFormUpdate={applyFormUpdate}
+        showRouteSuggestions
+        chooseRoute={(route) => update({ route })}
+        applyPassportData={applyPassportData}
+      />
+      <RegistrationForm
+        route={form.route}
+        register={register}
+        highlighted={highlighted}
+        onEdit={() => setReviewed(false)}
+        review={review}
+        reviewed={reviewed}
+        passportDataReceived={passportDataReceived}
+        minor={minor}
+        summit={summit}
+        dateError={dateError}
+        showCertificate={showCertificate}
+        certificate={certificate}
+        certificateError={certificateError}
+        loadSampleCertificate={loadSampleCertificate}
+      />
+    </div>
   );
 }
