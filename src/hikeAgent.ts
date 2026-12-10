@@ -3,26 +3,21 @@ import {
   PromptApiEngine,
   promptApiRuntime,
 } from '@soverius-ai/browser-models/prompt-api';
-import { transformersRuntime } from '@soverius-ai/browser-models/transformers';
+import { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';
 import type { BindBookingActions, BookingContext } from './hikeModel';
 
 const prompt =
   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';
 
-const qwenGeneration = {
-  do_sample: false,
-  tokenizer_encode_kwargs: { enable_thinking: false },
-};
-
 export const createAgent = ({ updateHike }: BookingContext) => {
   const agent = new BrowserModelsAgent({
     runtimes: [
       promptApiRuntime(),
-      transformersRuntime('onnx-community/Qwen3-0.6B-ONNX', {
-        device: 'wasm',
-        dtype: 'q8',
-        maxNewTokens: 96,
-        generation: qwenGeneration,
+      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {
+        worker: () =>
+          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {
+            type: 'module',
+          }),
       }),
     ],
     localTools: [updateHike],
