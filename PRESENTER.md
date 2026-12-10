@@ -4,19 +4,13 @@ Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL i
 
 ## 0. Start with the chat UI
 
-Send a message. It appears under **You**. In `src/presenterModel.ts`, show the app’s interface:
+Send a message. It appears under **You**.
 
-```ts
-export interface ChatModel {
-  reply(message: string): Promise<string>;
-}
-```
-
-Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `createPresenterModel` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
+Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `bindBookingActions` exports start as `undefined`. The app supplies the UI, form, validation, file picker, and microphone recorder.
 
 ## 1. Implement basic chat
 
-Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. The `useBrowserAgent` hook keeps the instance for the lifetime of the app and passes it to `createPresenterModel`. Write `load()` to prepare it when you click **Load chat model**. In `reply(text)`, use the prewritten system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. The `useBrowserAgent` hook keeps the instance for the lifetime of the app and passes that same instance to `bindBookingActions`. The app uses the library’s native `BrowserModelsAgent` type. Write `load()` to prepare it when you click **Load chat model**. In `reply(text)`, use the prewritten system prompt and the current user message with `setMessages()`, call `runAgent()`, and return the final assistant text. Pass the system prompt to `tracePrompt()` to show it in the app’s debugger.
 
 Ask **Which hike is easier? Compare them in one sentence.** Show the input, reply, and debugger. The chat transcript stays visible. Each request supplies its own message pair.
 
