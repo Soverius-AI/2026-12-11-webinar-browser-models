@@ -1,0 +1,200 @@
+import { useEffect, useState } from 'react';
+import { HikeAssistant, useTextReplies } from '../assistant';
+import { createHikeModel } from '../hikeModel';
+import type { HikeModelOptions } from '../hikeModel';
+import type {
+  CreatePresenterAgent,
+  CreatePresenterModel,
+} from '../presenterModel';
+import type { HikeDebugState, Route } from '../types';
+import { useBrowserAgent } from '../useBrowserAgent';
+import { useVoiceChat } from '../useVoiceChat';
+import { AgentDebugPanel } from './AgentDebugPanel';
+import { PassportOptions } from './PassportOptions';
+import { RouteSuggestions } from './RouteSuggestions';
+import { VoiceControls } from './VoiceControls';
+
+interface BookingAssistantProps extends HikeModelOptions {
+  createAgent: CreatePresenterAgent;
+  createModel: CreatePresenterModel;
+  chooseRoute(route: Route): void;
+}
+
+export function BookingAssistant({
+  createAgent,
+  createModel,
+  readState,
+  applyFormUpdate,
+  applyPassportData,
+  chooseRoute,
+}: BookingAssistantProps) {
+  const [debug, setDebug] = useState<HikeDebugState>({ agents: [] });
+  const [booking] = useState(() =>
+    createHikeModel({
+      readState,
+      applyFormUpdate,
+      applyPassportData,
+      onDebugChange: setDebug,
+    }),
+  );
+  const agent = useBrowserAgent(createAgent, booking.context);
+  const [model] = useState(() =>
+    booking.connect(createModel(booking.context, agent)),
+  );
+  const [controller] = useState(() => new AbortController());
+  const { signal } = controller;
+
+  const chat = useTextReplies((message, notification) =>
+    model.reply(message, signal, notification),
+  );
+  const voice = useVoiceChat({
+    enabled: model.canTranscribe,
+    signal,
+    prepare: model.prepareVoice,
+    transcribe: model.transcribe,
+    send: chat.send,
+  });
+
+  const [ready, setReady] = useState(!model.requiresLoad);
+  const [busy, setBusy] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [status, setStatus] = useState('');
+  const actionsDisabled =
+    busy || chat.pending || (voice.busy && !voice.recording);
+
+  useEffect(() => {
+    return () => {
+      controller.abort();
+      void model.unload().catch(() => {});
+    };
+  }, [controller, model]);
+
+  async function prepareChat() {
+    setBusy(true);
+    setStatus('Loading the on-device model…');
+    try {
+      await model.prepareChat(signal);
+      setReady(true);
+      setStatus('');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function selectRoute(route: Route) {
+    if (actionsDisabled) return;
+    voice.pause('');
+    chooseRoute(route);
+    setBusy(true);
+    setStatus('');
+    try {
+      const name = route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';
+      const answer = await chat.send(`Select route: ${name}`, {
+        notification: true,
+      });
+      if (voiceMode) {
+        await voice.play(answer);
+        await voice.listen();
+      }
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="assistant-stack">
+      <section className="card chat-panel" aria-label="Assistant">
+        <div className="assistant-heading">
+          <span aria-hidden="true">✦</span>
+          <h2>Hike assistant</h2>
+        </div>
+        {model.canTranscribe && (
+          <div className="mode-toggle" role="group" aria-label="Chat mode">
+            <button
+              type="button"
+              className={!voiceMode ? 'mode-active' : undefined}
+              aria-pressed={!voiceMode}
+              disabled={actionsDisabled}
+              onClick={() => {
+                voice.pause('');
+                setVoiceMode(false);
+              }}
+            >
+              Text
+            </button>
+            <button
+              type="button"
+              className={voiceMode ? 'mode-active' : undefined}
+              aria-pressed={voiceMode}
+              disabled={actionsDisabled}
+              onClick={() => setVoiceMode(true)}
+            >
+              Voice
+            </button>
+          </div>
+        )}
+        {!ready && (
+          <button
+            type="button"
+            className="voice-primary"
+            disabled={busy}
+            onClick={prepareChat}
+          >
+            Load chat model
+          </button>
+        )}
+        {ready && model.hasTools() && (
+          <RouteSuggestions chooseRoute={selectRoute} />
+        )}
+        {ready && voiceMode && (
+          <VoiceControls voice={voice} disabled={busy || chat.pending} />
+        )}
+        {status && (
+          <p className="status" role="status">
+            {status}
+          </p>
+        )}
+        {voiceMode && voice.status && (
+          <p className="status" role="status">
+            {voice.status}
+          </p>
+        )}
+        <HikeAssistant
+          messages={chat.messages}
+          send={chat.send}
+          pending={chat.pending}
+          disabled={busy || voice.busy}
+          showComposer={ready && !voiceMode}
+        />
+        {ready && model.canReadPassport && (
+          <PassportOptions
+            disabled={actionsDisabled}
+            pauseVoice={() => voice.pause('')}
+            setBusy={setBusy}
+            loadSample={(fields) => {
+              applyPassportData(fields);
+              model.recordSamplePassport(fields);
+            }}
+            read={(file) => model.readPassport(file, signal)}
+            onSaved={async () => {
+              const answer = await chat.send(
+                'The passport photo was read and its details were saved in the form.',
+                { visible: false, notification: true },
+              );
+              if (voiceMode) {
+                await voice.play(answer);
+                await voice.resume();
+              }
+            }}
+            addReply={chat.addReply}
+          />
+        )}
+      </section>
+      <AgentDebugPanel debug={debug} />
+    </div>
+  );
+}
