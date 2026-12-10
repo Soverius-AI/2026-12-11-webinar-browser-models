@@ -9,7 +9,7 @@ import type {
 import type { Route } from './types';
 import { useBrowserAgent } from './useBrowserAgent';
 
-interface BookingChatOptions extends HikeModelOptions {
+export interface BookingChatOptions extends HikeModelOptions {
   createAgent(context: BookingContext): BrowserModelsAgent;
   bindActions?: BindBookingActions;
   chooseRoute(route: Route): void;
