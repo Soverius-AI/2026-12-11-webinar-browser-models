@@ -178,7 +178,17 @@ window.workshopPresenter = {
           label: 'CODE',
           title: 'Pass tools to createAgent',
           edits: [{ path: 'src/hikeAgent.ts' }],
-          body: 'In `src/hikeAgent.ts`, extend `createAgent` to accept a tool list and pass it to `localTools`. Add the short tool instruction to the system prompt.',
+          body: '`src/hikeModel.ts` defines the `update_hike` tool. `src/useBookingChat.ts` passes it into `createAgent`. In `src/hikeAgent.ts`, accept that tool list, pass it to `localTools`, and add the short tool instruction to the system prompt.',
+          references: [
+            {
+              path: 'src/hikeModel.ts',
+              code: "  const updateTool: FormUpdateTool = {\n    name: 'update_hike',\n    description:\n      'Patch only. Pass solely the fields the user just supplied. Returns current values, passport status, age on the hike date, and validation.',\n    parameters: {\n      type: 'object',\n      additionalProperties: false,\n      properties: editableFields,\n    },\n    async execute(args, signal) {\n      return saveForm(args, signal);\n    },\n  };",
+            },
+            {
+              path: 'src/useBookingChat.ts',
+              code: '  const [booking] = useState(() => createHikeModel({ applyFormUpdate }));\n  const agent = useBrowserAgent(() => createAgent([booking.updateHike]));',
+            },
+          ],
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent = (tools = []) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n    localTools: tools,\n    maxSteps: 3,\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content:\n      prompt +\n      '\\nSave only booking fields explicitly provided in the latest user message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates.',\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
           copyLabel: 'Copy checkpoint',
@@ -192,7 +202,7 @@ window.workshopPresenter = {
         {
           label: 'EXPLAIN',
           title: 'Show the tool result',
-          body: 'Point to the populated fields in the editable registration form. Point to localTools in the editor. The booking app supplies update_hike and exposes it through WebMCP on supported browsers.',
+          body: 'Point to the populated fields in the editable registration form. The tool validates the arguments and saves the values before returning the updated form state. The booking app also exposes `update_hike` through WebMCP on supported browsers.',
         },
       ],
       files: [
