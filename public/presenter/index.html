@@ -958,8 +958,9 @@
         }
         if (item.references?.length) {
           const details = document.createElement('details');
+          details.open = item.label === 'SHOW';
           const summary = document.createElement('summary');
-          summary.textContent = 'Prebuilt tool definition';
+          summary.textContent = item.referenceTitle || 'Code reference';
           details.append(summary);
           for (const { path, code } of item.references) {
             const label = document.createElement('code');
