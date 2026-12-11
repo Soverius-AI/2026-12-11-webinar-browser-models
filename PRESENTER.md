@@ -4,15 +4,15 @@ Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL i
 
 ## 0. Start with the chat UI
 
-Type into the message box. The starter shows the composer, and Send becomes available after you connect and load the agent.
+Type into the message box. The starter shows the composer beside the editable registration form. Send becomes available after you connect and load the agent.
 
 Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createAgent` and `bindBookingActions` exports start as `undefined`. The app supplies the chat UI, form, and validation. The passport and microphone components are ready to import when you reach those steps.
 
 ## 1. Implement basic chat
 
-Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BasicChat` keeps the instance mounted through `useBrowserAgent`. Click **Load chat model** to prepare the agent.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BookingAssistant` keeps the instance mounted through `useBrowserAgent`. Click **Load chat model** to prepare the agent.
 
-Show the composer in `src/assistant.tsx` and the two agent calls in `src/components/BasicChat.tsx`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier?** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
+Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeModel.ts`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier?** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
 ### Show it in Safari
 
@@ -36,9 +36,9 @@ In the Chrome Console, filter for `[AG-UI]` and ask **Which hike is easier?**. S
 
 Extend `createAgent` to accept `tools` and pass them to `localTools`. Add the short tool instruction to the system prompt.
 
-Next, edit `src/useBookingChat.ts` and replace `useBrowserAgent(createAgent)` with `useBrowserAgent(() => createAgent([booking.updateHike]))`. That passes the form tool into the factory.
+Next, add `booking.updateHike` to the `tools` array in `src/useBookingChat.ts`. The hook passes the list to `createAgent`.
 
-Open [Booking app](/booking) from the desk sidebar, click **Load chat model**, and send **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fields and their brief highlights. The tool returns the updated form state after a successful call. The app also exposes it through WebMCP on supported browsers.
+Stay on the same demo page. Click **Load chat model** and send **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fields and their brief highlights. The tool returns the updated form state after a successful call. The app also exposes it through WebMCP on supported browsers.
 
 ## 3. Implement passport image processing
 
@@ -66,4 +66,4 @@ Click **Listen** below the chat, then say **Which hike is easier?** Show the tra
 | Passport image processing | `presenter/03-image-processing`    |
 | Voice transcription       | `presenter/04-voice-transcription` |
 
-Use the plain Vite URL for the starter and Basic Chat. Use `/booking` from Tool Calling onward. To recover during the webinar, copy the full files from the relevant desk step.
+Use the same Vite URL for all chapters. To recover during the webinar, copy the full files from the relevant desk step.
