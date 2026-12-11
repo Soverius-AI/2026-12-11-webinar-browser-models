@@ -42,7 +42,7 @@ Stay on the same demo page. Click **Load chat model** and send **My name is Alex
 
 ## 3. Implement passport image processing
 
-Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Send the uploaded file and an extraction prompt, collect the model’s JSON response, and return the parsed object. `usePassport` validates the extracted fields before applying them to the form.
+Create an image-capable `PromptApiEngine` and implement `readPassport(image, signal)`. Import `passportPrompt` and `parsePassportResponse` from `src/passportModel.ts`. Send the uploaded file with `passportPrompt`, collect the reply into `text`, and return `parsePassportResponse(text)`. `usePassport` validates the extracted fields before applying them to the form.
 
 In `src/components/BookingFeatures.tsx`, import `PassportOptions` from `./PassportOptions` and render `<PassportOptions chat={chat} apply={applyPassportData} />`.
 

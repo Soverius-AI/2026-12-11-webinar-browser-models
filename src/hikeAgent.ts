@@ -5,6 +5,7 @@ import {
 } from '@soverius-ai/browser-models/prompt-api';
 import { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';
 import type { BindBookingActions, CreateAgent } from './hikeModel';
+import { parsePassportResponse, passportPrompt } from './passportModel';
 
 const prompt =
   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';
@@ -42,16 +43,10 @@ export const bindBookingActions: BindBookingActions = () => {
       for await (const chunk of vision.generate({
         images: [image],
         signal,
-        messages: [
-          {
-            role: 'user',
-            content:
-              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',
-          },
-        ],
+        messages: [{ role: 'user', content: passportPrompt }],
       }))
         text += chunk;
-      return JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+      return parsePassportResponse(text);
     },
     async unload() {
       await vision.unload();
