@@ -20,9 +20,9 @@ Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. T
 
 Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
 
-### Inspect in-page AG-UI events
+### Explain what the AG-UI inspector captures
 
-Add `useEffect(() => agent.connectDevtools(), [agent])` inside `useBrowserAgent`. The effect subscribes to the agent and uses the returned cleanup function. The effect publishes local events as page messages. The installed Chrome inspector captures AG-UI network streams, so these page messages do not appear in that panel.
+The Chrome inspector captures AG-UI network streams. This on-device agent runs in the page. Calling `connectDevtools()` publishes its events with `window.postMessage()`, so the inspector panel stays empty during the local demo. [AG-UI / A2UI Inspector capture formats](https://chromewebstore.google.com/detail/ag-ui-a2ui-inspector/mpoagebfmffidjnhhfbpigjahdneibho)
 
 ## 2. Pass tools to the agent
 
