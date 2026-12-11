@@ -46,6 +46,8 @@ Create an image-capable `PromptApiEngine` and implement `readPassport(image, sig
 
 In `src/components/BookingFeatures.tsx`, import `PassportOptions` from `./PassportOptions` and render `<PassportOptions chat={chat} apply={applyPassportData} />`.
 
+Before uploading, use **Show the vision call and chat handoff** in the desk. Point to `vision.generate()` with the image and `passportPrompt`, then show how the upload sends a status message to the booking agent after saving the fields. The status message is hidden from the transcript. The assistant’s reply appears there.
+
 Upload the specimen from the desk sidebar, then click **Read passport**. Show the preview and the three updated fields. The **Load sample passport** shortcut applies fixture values.
 
 ## 4. Implement voice transcription
