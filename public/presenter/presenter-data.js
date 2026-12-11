@@ -179,6 +179,7 @@ window.workshopPresenter = {
           title: 'Accept tools in createAgent',
           edits: [{ path: 'src/hikeAgent.ts' }],
           body: '`src/hikeModel.ts` defines the prebuilt `update_hike` tool. In `src/hikeAgent.ts`, extend `createAgent` to accept a tool list, pass it to `localTools`, and add the short tool instruction to the system prompt.',
+          referenceTitle: 'Prebuilt tool definition',
           references: [
             {
               path: 'src/hikeModel.ts',
@@ -285,6 +286,30 @@ window.workshopPresenter = {
           command:
             "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return <PassportOptions chat={chat} apply={applyPassportData} />;\n}\n",
           copyLabel: 'Copy BookingFeatures.tsx',
+        },
+        {
+          label: 'SHOW',
+          title: 'Show the vision call and chat handoff',
+          body: 'Show how `vision.generate()` receives the image and `passportPrompt`. After the fields are saved, `notify()` sends a separate status message to the booking agent. The status message is hidden from the transcript. The assistant’s reply appears there.',
+          referenceTitle: 'Vision call and booking message',
+          references: [
+            {
+              path: 'src/hikeAgent.ts',
+              code: "    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [{ role: 'user', content: passportPrompt }],\n      }))\n        text += chunk;\n      return parsePassportResponse(text);\n    },",
+            },
+            {
+              path: 'src/usePassport.ts',
+              code: "      await notify('The passport details were saved in the form.');",
+            },
+            {
+              path: 'src/components/PassportOptions.tsx',
+              code: '      notify={(message) =>\n        send(message, { visible: false, notification: true })\n      }',
+            },
+            {
+              path: 'src/hikeModel.ts',
+              code: "      agent.addMessage({\n        id: crypto.randomUUID(),\n        role: 'user',\n        content,\n        metadata: { hideFromChat: !visible },\n      });",
+            },
+          ],
         },
         {
           label: 'DEMO',
