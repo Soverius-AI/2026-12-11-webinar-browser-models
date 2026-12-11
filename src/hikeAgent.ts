@@ -3,6 +3,7 @@ import {
   PromptApiEngine,
   promptApiRuntime,
 } from '@soverius-ai/browser-models/prompt-api';
+import { TransformersJsEngine } from '@soverius-ai/browser-models/transformers';
 import { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';
 import type { BindBookingActions, CreateAgent } from './hikeModel';
 import { parsePassportResponse, passportPrompt } from './passportModel';
@@ -35,11 +36,19 @@ export const createAgent: CreateAgent = (tools = []) => {
 };
 
 export const bindBookingActions: BindBookingActions = () => {
-  const vision = new PromptApiEngine({ images: true });
+  const promptApiVision = new PromptApiEngine({ images: true });
+  const transformersVision = new TransformersJsEngine(
+    'onnx-community/gemma-4-E2B-it-ONNX',
+    { task: 'image-text-to-text', maxNewTokens: 128 },
+  );
   const speech = new PromptApiEngine({ audio: true, languages: ['en'] });
 
   return {
     async readPassport(image, signal) {
+      const vision =
+        (await promptApiVision.availability()) === 'unavailable'
+          ? transformersVision
+          : promptApiVision;
       let text = '';
       for await (const chunk of vision.generate({
         images: [image],
@@ -67,7 +76,11 @@ export const bindBookingActions: BindBookingActions = () => {
       return text.trim();
     },
     async unload() {
-      await Promise.all([vision.unload(), speech.unload()]);
+      await Promise.all([
+        promptApiVision.unload(),
+        transformersVision.unload(),
+        speech.unload(),
+      ]);
     },
   };
 };

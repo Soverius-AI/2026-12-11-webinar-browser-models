@@ -12,6 +12,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@mlc-ai/web-llm": "0.2.89",
     "@soverius-ai/browser-models": "file:vendor/soverius-ai-browser-models-0.1.0.tgz",
     "react": "19.3.1",
