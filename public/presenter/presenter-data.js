@@ -16,7 +16,7 @@ window.workshopPresenter = {
         {
           label: 'PREPARE',
           title: 'Open the app and editor',
-          body: 'Check out `presenter/00-starter` and start the dev server. Open the plain Vite URL and `src/hikeAgent.ts`. Type into the message box. Point out the prewritten system prompt and the empty agent factory.',
+          body: 'Check out `presenter/00-starter` and start the dev server. Open the plain Vite URL and `src/hikeAgent.ts`. Show the editable registration form beside the message box. Type into chat and point out the prewritten system prompt and the empty agent factory.',
           command: 'npm run dev',
           copyLabel: 'Copy command',
         },
@@ -33,7 +33,7 @@ window.workshopPresenter = {
         {
           label: 'SAY',
           title: 'Introduce the order',
-          body: '“We start with a chat UI. I’ll implement the async model reply, then connect a form tool, a passport reader, and voice transcription.”',
+          body: '“We start with a chat and an editable form. I’ll implement the async model reply, then connect a form tool, a passport reader, and voice transcription.”',
         },
       ],
       files: [
@@ -83,7 +83,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Show the retained conversation',
-          body: 'Open `src/components/BasicChat.tsx` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
+          body: 'Open `src/hikeModel.ts` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
           promptIndex: 1,
         },
         {
@@ -193,15 +193,14 @@ window.workshopPresenter = {
           label: 'CODE',
           title: 'Pass update_hike from the booking hook',
           edits: [{ path: 'src/useBookingChat.ts' }],
-          body: 'In `src/useBookingChat.ts`, replace `useBrowserAgent(createAgent)` with a callback that calls `createAgent([booking.updateHike])`. The booking app now supplies the form tool to the factory.',
-          command:
-            'const agent = useBrowserAgent(() => createAgent([booking.updateHike]));',
+          body: 'In `src/useBookingChat.ts`, add `booking.updateHike` to the `tools` array. The hook passes that list into `createAgent`.',
+          command: 'const tools: readonly LocalTool[] = [booking.updateHike];',
           copyLabel: 'Copy tool wiring',
         },
         {
           label: 'DEMO',
           title: 'Fill the form from text',
-          body: 'Open **Booking app** from the sidebar, click **Load chat model**, and send the name and date of birth. Show the populated fields and their brief highlight.',
+          body: 'Stay on the same demo page. Click **Load chat model** and send the name and date of birth. Show the populated fields and their brief highlight.',
           promptIndex: 0,
         },
         {
@@ -224,9 +223,9 @@ window.workshopPresenter = {
         },
         {
           path: 'src/useBookingChat.ts',
-          diff: '@@ -21,7 +21,7 @@\n   chooseRoute,\n }: BookingChatOptions) {\n   const [booking] = useState(() => createHikeModel({ applyFormUpdate }));\n-  const agent = useBrowserAgent(createAgent);\n+  const agent = useBrowserAgent(() => createAgent([booking.updateHike]));\n   const [actions] = useState(() => bindActions?.());\n   const [controller] = useState(() => new AbortController());\n   const { signal } = controller;\n',
+          diff: '@@ -22,7 +22,7 @@\n   chooseRoute,\n }: BookingChatOptions) {\n   const [booking] = useState(() => createHikeModel({ applyFormUpdate }));\n-  const tools: readonly LocalTool[] = [];\n+  const tools: readonly LocalTool[] = [booking.updateHike];\n   const hasTools = tools.length > 0;\n   const agent = useBrowserAgent(() =>\n     hasTools ? createAgent(tools) : createAgent(),\n',
           after:
-            "import { useEffect, useState } from 'react';\nimport { createHikeModel } from './hikeModel';\nimport type {\n  BindBookingActions,\n  CreateAgent,\n  HikeModelOptions,\n} from './hikeModel';\nimport type { Route } from './types';\nimport { useBrowserAgent } from './useBrowserAgent';\n\nexport interface BookingChatOptions extends HikeModelOptions {\n  createAgent: CreateAgent;\n  bindActions?: BindBookingActions;\n  chooseRoute(route: Route): void;\n}\n\nexport function useBookingChat({\n  createAgent,\n  bindActions,\n  applyFormUpdate,\n  chooseRoute,\n}: BookingChatOptions) {\n  const [booking] = useState(() => createHikeModel({ applyFormUpdate }));\n  const agent = useBrowserAgent(() => createAgent([booking.updateHike]));\n  const [actions] = useState(() => bindActions?.());\n  const [controller] = useState(() => new AbortController());\n  const { signal } = controller;\n\n  const [ready, setReady] = useState(false);\n  const [busy, setBusy] = useState(false);\n  const [status, setStatus] = useState('');\n  const pending = agent.isRunning;\n  const disabled = busy || pending;\n\n  useEffect(() => {\n    booking.registerWebMcpTool(signal);\n    return () => {\n      controller.abort();\n      void actions?.unload?.().catch(() => {});\n    };\n  }, [actions, booking, controller, signal]);\n\n  async function load() {\n    setBusy(true);\n    setStatus('Loading the on-device model\u2026');\n    try {\n      const { ready } = await agent.prepare({ download: true, signal });\n      if (!ready) throw new Error('The chat model is unavailable.');\n      setReady(true);\n      setStatus('');\n    } catch (error) {\n      setStatus(error instanceof Error ? error.message : String(error));\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  function send(\n    text: string,\n    options?: { visible?: boolean; notification?: boolean },\n  ) {\n    return booking.sendMessage(agent, text, signal, options);\n  }\n\n  function sendText(text: string) {\n    setStatus('');\n    void send(text).catch((error: unknown) =>\n      setStatus(error instanceof Error ? error.message : String(error)),\n    );\n  }\n\n  async function selectRoute(route: Route) {\n    if (disabled) return;\n    chooseRoute(route);\n    setBusy(true);\n    setStatus('');\n    try {\n      const name = route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';\n      await send(`Select route: ${name}`, { notification: true });\n    } catch (error) {\n      setStatus(error instanceof Error ? error.message : String(error));\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  return {\n    assistant: {\n      agent,\n      disabled,\n      load,\n      pending,\n      ready,\n      selectRoute,\n      sendText,\n      status,\n    },\n    actions,\n    send,\n    setBusy,\n    signal,\n  };\n}\n\nexport type BookingChat = ReturnType<typeof useBookingChat>;\n",
+            "import { useEffect, useState } from 'react';\nimport type { LocalTool } from '@soverius-ai/browser-models';\nimport { createHikeModel } from './hikeModel';\nimport type {\n  BindBookingActions,\n  CreateAgent,\n  HikeModelOptions,\n} from './hikeModel';\nimport type { Route } from './types';\nimport { useBrowserAgent } from './useBrowserAgent';\n\nexport interface BookingChatOptions extends HikeModelOptions {\n  createAgent: CreateAgent;\n  bindActions?: BindBookingActions;\n  chooseRoute(route: Route): void;\n}\n\nexport function useBookingChat({\n  createAgent,\n  bindActions,\n  applyFormUpdate,\n  chooseRoute,\n}: BookingChatOptions) {\n  const [booking] = useState(() => createHikeModel({ applyFormUpdate }));\n  const tools: readonly LocalTool[] = [booking.updateHike];\n  const hasTools = tools.length > 0;\n  const agent = useBrowserAgent(() =>\n    hasTools ? createAgent(tools) : createAgent(),\n  );\n  const [actions] = useState(() => bindActions?.());\n  const [controller] = useState(() => new AbortController());\n  const { signal } = controller;\n\n  const [ready, setReady] = useState(false);\n  const [busy, setBusy] = useState(false);\n  const [status, setStatus] = useState('');\n  const pending = agent.isRunning;\n  const disabled = busy || pending;\n\n  useEffect(() => {\n    if (hasTools) booking.registerWebMcpTool(signal);\n    return () => {\n      controller.abort();\n      void actions?.unload?.().catch(() => {});\n    };\n  }, [actions, booking, controller, hasTools, signal]);\n\n  async function load() {\n    setBusy(true);\n    setStatus('Loading the on-device model\u2026');\n    try {\n      const { ready } = await agent.prepare({ download: true, signal });\n      if (!ready) throw new Error('The chat model is unavailable.');\n      setReady(true);\n      setStatus('');\n    } catch (error) {\n      setStatus(error instanceof Error ? error.message : String(error));\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  function send(\n    text: string,\n    options?: { visible?: boolean; notification?: boolean },\n  ) {\n    return booking.sendMessage(agent, text, signal, options);\n  }\n\n  function sendText(text: string) {\n    setStatus('');\n    void send(text).catch((error: unknown) =>\n      setStatus(error instanceof Error ? error.message : String(error)),\n    );\n  }\n\n  async function selectRoute(route: Route) {\n    if (disabled) return;\n    chooseRoute(route);\n    setBusy(true);\n    setStatus('');\n    try {\n      const name = route === 'valley' ? 'Scenic Valley Walk' : 'Summit Ascent';\n      await send(`Select route: ${name}`, { notification: true });\n    } catch (error) {\n      setStatus(error instanceof Error ? error.message : String(error));\n    } finally {\n      setBusy(false);\n    }\n  }\n\n  return {\n    assistant: {\n      agent,\n      disabled,\n      hasTools,\n      load,\n      pending,\n      ready,\n      selectRoute,\n      sendText,\n      status,\n    },\n    actions,\n    send,\n    setBusy,\n    signal,\n  };\n}\n\nexport type BookingChat = ReturnType<typeof useBookingChat>;\n",
           purpose:
             'Passes the prebuilt form tool to createAgent when the booking chat mounts.',
           pointAt: 'The tool array passed into createAgent.',
@@ -251,7 +250,7 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. To restart from Setup, restore the empty adapter and change the booking hook back to `useBrowserAgent(createAgent)`. If the assistant replies without saving, use **Retry the form update** under Demo prompts.',
+        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. To restart from Setup, restore the empty adapter and clear the `tools` array in `useBookingChat.ts`. If the assistant replies without saving, use **Retry the form update** under Demo prompts.',
       recoveryCommand:
         "import type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
@@ -290,7 +289,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Upload and read the passport',
-          body: 'Reload the booking tab if needed, click **Load chat model**, open **Upload a passport photo instead**, select the specimen from the sidebar, then click **Read passport**.',
+          body: 'Reload the demo tab if needed, click **Load chat model**, open **Upload a passport photo instead**, select the specimen from the sidebar, then click **Read passport**.',
         },
         {
           label: 'SHOW',
@@ -334,7 +333,7 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter, change the booking hook back to `useBrowserAgent(createAgent)`, and remove the added components from BookingFeatures.tsx. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
+        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter, clear the `tools` array in `useBookingChat.ts`, and remove the added components from BookingFeatures.tsx. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
         "import type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
@@ -368,7 +367,7 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Speak a question',
-          body: 'Reload the booking tab if needed and click **Load chat model**. Below the chat, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak the prompt and click **Stop and send** if it is still listening.',
+          body: 'Reload the demo tab if needed and click **Load chat model**. Below the chat, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak the prompt and click **Stop and send** if it is still listening.',
           promptIndex: 0,
         },
         {
@@ -421,7 +420,7 @@ window.workshopPresenter = {
         },
       ],
       recovery:
-        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter, change the booking hook back to `useBrowserAgent(createAgent)`, and remove the added components from BookingFeatures.tsx. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
+        'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter, clear the `tools` array in `useBookingChat.ts`, and remove the added components from BookingFeatures.tsx. If microphone access is pending, allow it for the demo tab. If audio is unavailable, show the setup and use text to finish the chat example.',
       recoveryCommand:
         "import type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
