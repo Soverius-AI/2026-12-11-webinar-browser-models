@@ -18,7 +18,7 @@ Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeMod
 
 Add `webLlmRuntime()` after `promptApiRuntime()` in the same `runtimes` array. The checkpoint uses Qwen3-0.6B with WebGPU and starts WebLLM in `src/web-llm.worker.ts`. Open the same localhost URL in Safari, click **Load chat model**, and ask the same route question. This step requires WebGPU. The browser downloads weights on first use, so rehearse on the same localhost URL before the webinar.
 
-Use desktop Chrome for the passport and transcription steps, which still use the Prompt API.
+Use desktop Chrome for the first passport run and for the transcription step. The image-processing chapter then adds a Safari fallback.
 
 ### Log local AG-UI events in the Console
 
@@ -49,6 +49,12 @@ In `src/components/BookingFeatures.tsx`, import `PassportOptions` from `./Passpo
 Before uploading, use **Show the vision call and chat handoff** in the desk. Point to `vision.generate()` with the image and `passportPrompt`, then show how the upload sends a status message to the booking agent after saving the fields. The status message is hidden from the transcript. The assistant’s reply appears there.
 
 Upload the specimen from the desk sidebar, then click **Read passport**. Show the preview and the three updated fields. The **Load sample passport** shortcut applies fixture values.
+
+### Read the passport in Safari
+
+Add a `TransformersJsEngine` for `onnx-community/gemma-4-E2B-it-ONNX` with `task: 'image-text-to-text'`. In `readPassport()`, check the image-capable Prompt API first and choose the Transformers.js engine when it is unavailable. Reuse the passport prompt and parser.
+
+Open the same Vite URL in Safari 26 or newer with WebGPU enabled. Load the chat model, upload the specimen, and click **Read passport**. The first Safari run downloads Gemma 4 E2B, so rehearse on the same origin before the webinar. [Gemma 4 E2B ONNX model card](https://huggingface.co/onnx-community/gemma-4-E2B-it-ONNX) · [Transformers.js Safari support](https://github.com/huggingface/transformers.js/releases/tag/4.3.0)
 
 ## 4. Implement voice transcription
 
