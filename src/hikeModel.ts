@@ -8,23 +8,18 @@ import type {
   RegistrationFields,
 } from './types';
 
-export interface BookingContext {
-  updateHike: LocalTool;
-  registerTool(tool: LocalTool, signal: AbortSignal): void;
-}
-
 interface BookingActions {
-  onChatLoaded?(signal: AbortSignal): void;
   readPassport?(image: File, signal: AbortSignal): Promise<unknown>;
   loadVoice?(signal: AbortSignal): Promise<void>;
   transcribe?(clip: Blob, signal: AbortSignal): Promise<string>;
   unload?(): Promise<void>;
 }
 
-export type BindBookingActions = (context: BookingContext) => BookingActions;
+export type BindBookingActions = () => BookingActions;
+
+export type CreateAgent = (tools?: readonly LocalTool[]) => BrowserModelsAgent;
 
 export interface HikeModelOptions {
-  readState(): FormState;
   applyFormUpdate(
     values: Partial<RegistrationFields>,
   ): FormState | { error: string };
@@ -95,11 +90,7 @@ export const passportFieldsSchema = z.object({
   birthDate: dateField,
 });
 
-export function createHikeModel({
-  readState,
-  applyFormUpdate,
-}: HikeModelOptions) {
-  const registrations = new Set<string>();
+export function createHikeModel({ applyFormUpdate }: HikeModelOptions) {
   let appChange = false;
 
   function formToolResult(state: FormState): FormToolResult {
@@ -144,9 +135,7 @@ export function createHikeModel({
     return formToolResult(update);
   }
 
-  function registerTool(tool: LocalTool, signal: AbortSignal) {
-    if (registrations.has(tool.name)) return;
-    registrations.add(tool.name);
+  function registerWebMcpTool(signal: AbortSignal) {
     const context = navigator.modelContext ?? document.modelContext;
     if (!context?.registerTool) return;
 
@@ -157,11 +146,11 @@ export function createHikeModel({
     try {
       const registration = context.registerTool(
         {
-          name: tool.name,
-          description: tool.description,
-          inputSchema: tool.parameters,
+          name: updateTool.name,
+          description: updateTool.description,
+          inputSchema: updateTool.parameters,
           async execute(args) {
-            const result = await tool.execute(args, signal);
+            const result = await updateTool.execute(args, signal);
             return {
               content: [{ type: 'text', text: JSON.stringify(result) }],
             };
@@ -175,72 +164,42 @@ export function createHikeModel({
     }
   }
 
-  const context: BookingContext = {
-    updateHike: updateTool,
-    registerTool,
-  };
-
-  function connect(agent: BrowserModelsAgent, actions: BookingActions = {}) {
-    async function prepareChat(signal: AbortSignal) {
-      const result = await agent.prepare({ download: true, signal });
-      if (!result.ready) throw new Error('The chat model is unavailable.');
-      actions.onChatLoaded?.(signal);
-    }
-
-    async function sendMessage(
-      content: string,
-      signal: AbortSignal,
-      { visible = true, notification = false } = {},
-    ) {
+  async function sendMessage(
+    agent: BrowserModelsAgent,
+    content: string,
+    signal: AbortSignal,
+    { visible = true, notification = false } = {},
+  ) {
+    signal.throwIfAborted();
+    if (agent.isRunning) throw new Error('Wait for the current reply.');
+    appChange = notification;
+    try {
+      agent.addMessage({
+        id: crypto.randomUUID(),
+        role: 'user',
+        content,
+        metadata: { hideFromChat: !visible },
+      });
+      let failure: string | undefined;
+      const { newMessages } = await agent.runAgent(undefined, {
+        onRunErrorEvent: ({ event }) => {
+          failure = event.message;
+        },
+      });
       signal.throwIfAborted();
-      if (agent.isRunning) throw new Error('Wait for the current reply.');
-      appChange = notification;
-      try {
-        const context =
-          registrations.size > 0
-            ? [
-                {
-                  description: 'Current booking form',
-                  value: JSON.stringify(formToolResult(readState())),
-                },
-              ]
-            : undefined;
-        agent.addMessage({
-          id: crypto.randomUUID(),
-          role: 'user',
-          content,
-          metadata: { hideFromChat: !visible },
-        });
-        let failure: string | undefined;
-        const { newMessages } = await agent.runAgent(
-          { context },
-          {
-            onRunErrorEvent: ({ event }) => {
-              failure = event.message;
-            },
-          },
-        );
-        signal.throwIfAborted();
-        if (failure) throw new Error(failure);
-        const answer = newMessages
-          .filter((entry) => entry.role === 'assistant')
-          .map((entry) => entry.content?.trim())
-          .filter(Boolean)
-          .at(-1);
-        if (!answer)
-          throw new Error('The model returned no response. Try again.');
-        return answer;
-      } finally {
-        appChange = false;
-      }
+      if (failure) throw new Error(failure);
+      const answer = newMessages
+        .filter((entry) => entry.role === 'assistant')
+        .map((entry) => entry.content?.trim())
+        .filter(Boolean)
+        .at(-1);
+      if (!answer)
+        throw new Error('The model returned no response. Try again.');
+      return answer;
+    } finally {
+      appChange = false;
     }
-
-    return {
-      prepareChat,
-      sendMessage,
-      hasTools: () => registrations.size > 0,
-    };
   }
 
-  return { context, connect };
+  return { updateHike: updateTool, registerWebMcpTool, sendMessage };
 }
