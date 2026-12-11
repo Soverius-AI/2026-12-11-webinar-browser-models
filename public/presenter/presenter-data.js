@@ -72,11 +72,13 @@ window.workshopPresenter = {
           label: 'SHOW',
           title: 'Load the chat model',
           body: 'Click **Load chat model**. Basic Chat prepares the agent returned by `useBrowserAgent`. Then send the route question.',
+          promptIndex: 0,
         },
         {
           label: 'DEMO',
           title: 'Show the retained conversation',
           body: 'Open `src/components/BasicChat.tsx` to show the `addMessage()` and `runAgent()` calls. The transcript reads the agent’s messages directly. Ask the follow-up without repeating the route name.',
+          promptIndex: 1,
         },
         {
           label: 'CODE',
@@ -89,7 +91,8 @@ window.workshopPresenter = {
         {
           label: 'DEMO',
           title: 'Run the same chat in Safari',
-          body: 'Open the same localhost URL in Safari. Click **Load chat model**, then ask **Which hike is easier?**. Show the reply in chat. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
+          body: 'Open the same localhost URL in Safari. Click **Load chat model**, then send the route question. Show the reply in chat. Safari needs WebGPU support. The first load downloads the model, so rehearse once before presenting.',
+          promptIndex: 0,
         },
         {
           label: 'CODE',
@@ -122,7 +125,7 @@ window.workshopPresenter = {
       prompts: [
         {
           title: 'Compare the hikes',
-          prompt: 'Which hike is easier? Compare them in one sentence.',
+          prompt: 'Which hike is easier?',
           before: 'Click Load chat model.',
           expected:
             'The model names the Scenic Valley Walk as the easier route.',
@@ -163,6 +166,7 @@ window.workshopPresenter = {
           label: 'DEMO',
           title: 'Fill the form from text',
           body: 'Open **Booking app** from the sidebar, click **Load chat model**, and send the name and date of birth. Show the populated fields and their brief highlight.',
+          promptIndex: 0,
         },
         {
           label: 'EXPLAIN',
@@ -191,9 +195,18 @@ window.workshopPresenter = {
           expected: 'Given name, surname, and birth date are saved.',
           inspect: 'Point to the highlighted name and birth date fields.',
         },
+        {
+          title: 'Retry the form update',
+          prompt:
+            'Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.',
+          optional: true,
+          before: 'Use this if the first reply leaves the fields empty.',
+          expected: 'The registration shows Alex Berger and June 15, 2009.',
+          inspect: 'Check the three form fields.',
+        },
       ],
       recovery:
-        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the assistant replies without saving, retry with “Set my given name to Alex, surname to Berger, and birth date to 2009-06-15.” Check the fields.',
+        'The app resets its form on reload. Copy the full checkpoint from Code walkthrough if a live edit fails. To restart the walkthrough, restore the empty adapter from Setup. If the assistant replies without saving, use **Retry the form update** under Demo prompts.',
       recoveryCommand:
         "import type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent | undefined = undefined;\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
       source: 'PRESENTER.md',
@@ -214,6 +227,7 @@ window.workshopPresenter = {
           label: 'CODE',
           title: 'Implement passport reading',
           body: 'In `src/hikeAgent.ts`, create an image-capable Prompt API engine. In `readPassport()`, send the uploaded file and extraction prompt, collect the reply, and return parsed JSON.',
+          promptIndex: 0,
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent = (tools = []) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n    localTools: tools,\n    maxSteps: 3,\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content:\n      prompt +\n      '\\nSave only booking fields explicitly provided in the latest user message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates.',\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions = () => {\n  const vision = new PromptApiEngine({ images: true });\n\n  return {\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    async unload() {\n      await vision.unload();\n    },\n  };\n};\n",
           copyLabel: 'Copy checkpoint',
@@ -259,7 +273,19 @@ window.workshopPresenter = {
           say: null,
         },
       ],
-      prompts: [],
+      prompts: [
+        {
+          title: 'Passport extraction prompt',
+          prompt:
+            'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',
+          copyLabel: 'Copy extraction prompt',
+          before: 'Use this in readPassport() with the uploaded image.',
+          expected:
+            'The model returns the passport name and birth date as JSON.',
+          inspect:
+            'Click Read passport and show the preview and the populated form fields.',
+        },
+      ],
       recovery:
         'The app resets its form on reload. Copy both checkpoint files from Code walkthrough if a live edit fails. When restarting from Setup, restore the empty adapter and remove the added components from BookingFeatures.tsx. If the read fails, retry the same specimen. The sample button demonstrates autofill from a fixture.',
       recoveryCommand:
@@ -277,6 +303,7 @@ window.workshopPresenter = {
           label: 'CODE',
           title: 'Implement voice transcription',
           body: 'In `src/hikeAgent.ts`, add an audio-capable Prompt API engine. Implement `loadVoice()` and `transcribe()` with an English transcription prompt. Return the spoken words as text.',
+          promptIndex: 1,
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport {\n  PromptApiEngine,\n  promptApiRuntime,\n} from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent = (tools = []) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n    localTools: tools,\n    maxSteps: 3,\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content:\n      prompt +\n      '\\nSave only booking fields explicitly provided in the latest user message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates.',\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions = () => {\n  const vision = new PromptApiEngine({ images: true });\n  const speech = new PromptApiEngine({ audio: true, languages: ['en'] });\n\n  return {\n    async readPassport(image, signal) {\n      let text = '';\n      for await (const chunk of vision.generate({\n        images: [image],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Read this passport. Return JSON only with givenName, surname, and birthDate in YYYY-MM-DD. Use null for unreadable fields.',\n          },\n        ],\n      }))\n        text += chunk;\n      return JSON.parse(text.trim().replace(/^```(?:json)?\\s*|\\s*```$/gi, ''));\n    },\n    loadVoice: (signal) => speech.load({ signal }),\n    async transcribe(clip, signal) {\n      let text = '';\n      for await (const chunk of speech.generate({\n        audio: [clip],\n        signal,\n        messages: [\n          {\n            role: 'user',\n            content:\n              'Transcribe the audio in English. Return only the spoken words.',\n          },\n        ],\n      }))\n        text += chunk;\n      return text.trim();\n    },\n    async unload() {\n      await Promise.all([vision.unload(), speech.unload()]);\n    },\n  };\n};\n",
           copyLabel: 'Copy checkpoint',
@@ -293,6 +320,7 @@ window.workshopPresenter = {
           label: 'DEMO',
           title: 'Speak a question',
           body: 'Reload the booking tab if needed and click **Load chat model**. Below the chat, turn off **Read replies aloud** if you want to focus on input, then click **Listen**. Speak the prompt and click **Stop and send** if it is still listening.',
+          promptIndex: 0,
         },
         {
           label: 'SHOW',
@@ -326,10 +354,21 @@ window.workshopPresenter = {
         {
           title: 'Dictate a route question',
           prompt: 'Which hike is easier?',
+          copyLabel: 'Copy spoken question',
           before: 'Wait for Listening… before speaking.',
           expected:
             'The transcript appears as a user message and the model answers.',
           inspect: 'Point to the transcribed message and reply in chat.',
+        },
+        {
+          title: 'Audio transcription prompt',
+          prompt:
+            'Transcribe the audio in English. Return only the spoken words.',
+          copyLabel: 'Copy transcription prompt',
+          before: 'Use this in transcribe() with the microphone recording.',
+          expected: 'The audio model returns the spoken question as text.',
+          inspect:
+            'Show how the text goes through the same chat path as typed input.',
         },
       ],
       recovery:
