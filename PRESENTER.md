@@ -32,7 +32,9 @@ In the Chrome Console, filter for `[AG-UI]` and ask **Which hike is easier?**. S
 
 ## 2. Pass tools to the agent
 
-Extend `createAgent` to accept `tools` and pass them to `localTools`. Add the short tool instruction to the system prompt. Open [Booking app](/booking) from the desk sidebar and click **Load chat model**. The booking app passes in `update_hike` and exposes it through WebMCP on supported browsers. The tool returns the updated form state after a successful call.
+`src/hikeModel.ts` defines `update_hike` with its input schema and an `execute()` function that validates and saves the fields. `src/useBookingChat.ts` hands the tool to `createAgent([booking.updateHike])`. Open **Tool definition and wiring** in the desk to see both excerpts.
+
+Extend `createAgent` to accept `tools` and pass them to `localTools`. Add the short tool instruction to the system prompt. Open [Booking app](/booking) from the desk sidebar and click **Load chat model**. The tool returns the updated form state after a successful call. The app also exposes it through WebMCP on supported browsers.
 
 Say **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fields and their brief highlights in the registration form.
 
