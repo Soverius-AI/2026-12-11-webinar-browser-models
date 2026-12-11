@@ -107,17 +107,15 @@ window.workshopPresenter = {
           promptIndex: 0,
         },
         {
-          label: 'CODE',
-          title: 'Connect the local AG-UI event stream',
-          edits: [
+          label: 'EXPLAIN',
+          title: 'Explain what the AG-UI inspector captures',
+          body: 'The Chrome inspector captures AG-UI network streams. Here the agent runs in the page, and `connectDevtools()` posts its events to the same window. Expect the inspector panel to stay empty during this local demo.',
+          links: [
             {
-              path: 'src/useBrowserAgent.ts',
-              diff: '@@ -17,5 +17,7 @@\n     };\n   }, [agent]);\n \n+  useEffect(() => agent.connectDevtools(), [agent]);\n+\n   return agent;\n }\n',
+              label: 'AG-UI / A2UI Inspector capture formats',
+              url: 'https://chromewebstore.google.com/detail/ag-ui-a2ui-inspector/mpoagebfmffidjnhhfbpigjahdneibho',
             },
           ],
-          body: 'Back in Chrome, add this effect to `src/useBrowserAgent.ts`. It connects the agent to page messages and unsubscribes when the hook unmounts. The installed AG-UI / A2UI Inspector captures network streams. This effect publishes local events as page messages.',
-          command: 'useEffect(() => agent.connectDevtools(), [agent]);',
-          copyLabel: 'Copy the effect',
         },
       ],
       files: [
