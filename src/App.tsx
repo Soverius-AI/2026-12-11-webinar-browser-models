@@ -209,7 +209,6 @@ export function App({
         <BookingAssistant
           createAgent={createAgent}
           bindActions={bindActions}
-          readState={readState}
           applyFormUpdate={applyFormUpdate}
           chooseRoute={(route) => update({ route })}
         >

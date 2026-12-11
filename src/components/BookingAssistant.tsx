@@ -17,7 +17,6 @@ export function BookingAssistant({
   const {
     agent,
     disabled,
-    hasTools,
     load,
     pending,
     ready,
@@ -43,7 +42,7 @@ export function BookingAssistant({
             Load chat model
           </button>
         )}
-        {ready && hasTools && (
+        {ready && (
           <RouteSuggestions chooseRoute={selectRoute} disabled={disabled} />
         )}
         {status && (
