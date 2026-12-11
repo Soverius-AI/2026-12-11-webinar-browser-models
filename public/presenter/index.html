@@ -962,7 +962,7 @@
         if (item.references?.length) {
           const details = document.createElement('details');
           const summary = document.createElement('summary');
-          summary.textContent = 'Tool definition and wiring';
+          summary.textContent = 'Prebuilt tool definition';
           details.append(summary);
           for (const { path, code } of item.references) {
             const label = document.createElement('code');
