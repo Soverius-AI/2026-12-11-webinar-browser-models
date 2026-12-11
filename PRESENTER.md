@@ -12,7 +12,7 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BasicChat` keeps the instance mounted through `useBrowserAgent`. Click **Load chat model** to prepare the agent.
 
-Show the composer in `src/assistant.tsx` and the two agent calls in `src/components/BasicChat.tsx`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
+Show the composer in `src/assistant.tsx` and the two agent calls in `src/components/BasicChat.tsx`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier?** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
 ### Show it in Safari
 
