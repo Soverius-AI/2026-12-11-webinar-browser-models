@@ -585,6 +585,9 @@
           14px/1.6 ui-monospace,
           monospace;
       }
+      .demo-prompt {
+        white-space: pre-wrap;
+      }
       @media print {
         .sidebar,
         .controls,
@@ -698,10 +701,6 @@
             </details>
             <section class="card section">
               <h2>Demo prompts</h2>
-              <p class="empty">
-                Enter these in the live-coding app. Open each prompt’s setup for
-                the expected result and what to inspect.
-              </p>
               <div id="prompts"></div>
             </section>
             <details class="card section recovery">
@@ -892,15 +891,23 @@
           }
           $('action-body').append(links);
         }
-        if (item.command) {
+        const demoPrompt = m.prompts[item.promptIndex];
+        const copyableText = [
+          [
+            demoPrompt?.prompt,
+            demoPrompt?.copyLabel || 'Copy prompt',
+            'command demo-prompt',
+          ],
+          [item.command, item.copyLabel || 'Copy command', 'command'],
+        ];
+        for (const [value, label, className] of copyableText) {
+          if (!value) continue;
           const pre = document.createElement('pre');
-          pre.className = 'command';
-          pre.textContent = item.command;
+          pre.className = className;
+          pre.textContent = value;
           $('action-body').append(
             pre,
-            button(item.copyLabel || 'Copy command', (b) =>
-              copy(item.command, b),
-            ),
+            button(label, (b) => copy(value, b)),
           );
         }
 
@@ -974,7 +981,9 @@
           el.append(
             title,
             p,
-            button('Copy prompt', (b) => copy(prompt.prompt, b)),
+            button(prompt.copyLabel || 'Copy prompt', (b) =>
+              copy(prompt.prompt, b),
+            ),
             help,
           );
           $('prompts').append(el);
