@@ -1,6 +1,6 @@
 # Guided hike live-coding walkthrough
 
-Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL in desktop Chrome. Keep the [presenter desk](/presenter/index.html) visible on your presenter screen. Each desk step has an excerpt of the edit, a complete copyable checkpoint, and a solution branch.
+Start on `presenter/00-starter`. Run `npm run dev` and open the plain Vite URL in desktop Chrome. Keep the [presenter desk](/presenter/index.html) visible on your presenter screen. Coding steps show the diff alongside a button to copy the full checkpoint.
 
 ## 0. Start with the chat UI
 
