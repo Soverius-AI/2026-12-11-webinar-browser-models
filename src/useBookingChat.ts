@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { LocalTool } from '@soverius-ai/browser-models';
 import { createHikeModel } from './hikeModel';
 import type {
   BindBookingActions,
@@ -21,7 +22,11 @@ export function useBookingChat({
   chooseRoute,
 }: BookingChatOptions) {
   const [booking] = useState(() => createHikeModel({ applyFormUpdate }));
-  const agent = useBrowserAgent(createAgent);
+  const tools: readonly LocalTool[] = [];
+  const hasTools = tools.length > 0;
+  const agent = useBrowserAgent(() =>
+    hasTools ? createAgent(tools) : createAgent(),
+  );
   const [actions] = useState(() => bindActions?.());
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
@@ -33,12 +38,12 @@ export function useBookingChat({
   const disabled = busy || pending;
 
   useEffect(() => {
-    booking.registerWebMcpTool(signal);
+    if (hasTools) booking.registerWebMcpTool(signal);
     return () => {
       controller.abort();
       void actions?.unload?.().catch(() => {});
     };
-  }, [actions, booking, controller, signal]);
+  }, [actions, booking, controller, hasTools, signal]);
 
   async function load() {
     setBusy(true);
@@ -88,6 +93,7 @@ export function useBookingChat({
     assistant: {
       agent,
       disabled,
+      hasTools,
       load,
       pending,
       ready,
