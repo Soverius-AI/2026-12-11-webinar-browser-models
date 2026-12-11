@@ -588,6 +588,15 @@
       .demo-prompt {
         white-space: pre-wrap;
       }
+      .diff-added {
+        color: #a4e7b6;
+      }
+      .diff-removed {
+        color: #ffb1ba;
+      }
+      .diff-hunk {
+        color: #acc8fb;
+      }
       @media print {
         .sidebar,
         .controls,
@@ -739,6 +748,22 @@
               "'": '&#39;',
             })[char],
         );
+      function diffHtml(diff) {
+        const classes = {
+          '+': 'diff-added',
+          '-': 'diff-removed',
+          '@': 'diff-hunk',
+        };
+        return diff
+          .split('\n')
+          .map((line) => {
+            const className = classes[line.charAt(0)];
+            return className
+              ? '<span class="' + className + '">' + esc(line) + '</span>'
+              : esc(line);
+          })
+          .join('\n');
+      }
       function inline(text) {
         let html = esc(text);
         const codes = [];
@@ -878,7 +903,8 @@
           .join('<i aria-hidden="true">→</i>');
         $('action-label').textContent = item.label + ' · NOW';
         $('action-title').textContent = item.title;
-        $('action-body').innerHTML = markdown(item.body);
+        const actionBody = $('action-body');
+        actionBody.innerHTML = markdown(item.body);
         if (item.links?.length) {
           const links = document.createElement('p');
           for (const itemLink of item.links) {
@@ -889,25 +915,48 @@
             link.textContent = itemLink.label + ' ↗';
             links.append(link, document.createTextNode(' '));
           }
-          $('action-body').append(links);
+          actionBody.append(links);
         }
         const demoPrompt = m.prompts[item.promptIndex];
-        const copyableText = [
-          [
-            demoPrompt?.prompt,
-            demoPrompt?.copyLabel || 'Copy prompt',
-            'command demo-prompt',
-          ],
-          [item.command, item.copyLabel || 'Copy command', 'command'],
-        ];
-        for (const [value, label, className] of copyableText) {
-          if (!value) continue;
+        if (demoPrompt) {
           const pre = document.createElement('pre');
-          pre.className = className;
-          pre.textContent = value;
-          $('action-body').append(
+          pre.className = 'command demo-prompt';
+          pre.textContent = demoPrompt.prompt;
+          actionBody.append(
             pre,
-            button(label, (b) => copy(value, b)),
+            button(demoPrompt.copyLabel || 'Copy prompt', (b) =>
+              copy(demoPrompt.prompt, b),
+            ),
+          );
+        }
+        const edits = (item.edits || [])
+          .map(({ path, diff }) => ({
+            path,
+            diff: diff ?? m.files.find((file) => file.path === path)?.diff,
+          }))
+          .filter(({ diff }) => diff);
+        for (const { path, diff } of edits) {
+          const label = document.createElement('code');
+          label.className = 'path';
+          label.textContent = path;
+          const pre = document.createElement('pre');
+          pre.className = 'command';
+          pre.tabIndex = 0;
+          pre.setAttribute('aria-label', 'Diff for ' + path);
+          pre.innerHTML = diffHtml(diff);
+          actionBody.append(label, pre);
+        }
+        if (item.command) {
+          if (!edits.length) {
+            const pre = document.createElement('pre');
+            pre.className = 'command';
+            pre.textContent = item.command;
+            actionBody.append(pre);
+          }
+          actionBody.append(
+            button(item.copyLabel || 'Copy command', (b) =>
+              copy(item.command, b),
+            ),
           );
         }
 
@@ -988,19 +1037,17 @@
           );
           $('prompts').append(el);
         }
-        const codeFirst = item.label === 'DO' || item.label === 'OPEN';
         $('files').replaceChildren();
         document.querySelector('.code-section').hidden = m.files.length === 0;
         $('file-count').textContent = m.files.length
           ? '· ' + m.files.length + (m.files.length === 1 ? ' file' : ' files')
           : '';
         $('code-hint').textContent = m.files.length
-          ? `Show the live edit first. Copy the full file if you need to recover a checkpoint.`
+          ? 'Review the changed files or copy a full checkpoint.'
           : 'Follow the action above. No source file is needed for this step.';
         for (const file of m.files) {
           const details = document.createElement('details');
           details.className = 'file';
-          details.open = codeFirst && item.body.includes(file.path);
           const summary = document.createElement('summary');
           summary.textContent =
             file.path.split('/').slice(-2).join('/') +
@@ -1026,6 +1073,8 @@
           const pre = document.createElement('pre');
           pre.tabIndex = 0;
           pre.setAttribute('aria-label', 'Code for ' + file.path);
+          const hasDiff = file.diff?.startsWith('@@');
+          const previewLabel = hasDiff ? 'Show diff' : 'Show excerpt';
           let full = false;
           const paint = () => {
             pre.innerHTML = full
@@ -1034,7 +1083,9 @@
                     ? 'Delete this file in this chapter.'
                     : file.after,
                 )
-              : esc(file.diff);
+              : hasDiff
+                ? diffHtml(file.diff)
+                : esc(file.diff);
           };
           paint();
           const controls = document.createElement('div');
@@ -1042,7 +1093,7 @@
           controls.append(
             button('Show full file', (b) => {
               full = !full;
-              b.textContent = full ? 'Show excerpt' : 'Show full file';
+              b.textContent = full ? previewLabel : 'Show full file';
               paint();
             }),
             ...(file.deleted

@@ -63,6 +63,12 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Create the conversation agent',
+          edits: [
+            {
+              path: 'src/hikeAgent.ts',
+              diff: "@@ -1,7 +1,20 @@\n-import type { BindBookingActions, CreateAgent } from './hikeModel';\n+import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\n+import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\n+import type { BindBookingActions } from './hikeModel';\n \n const prompt =\n   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n \n-export const createAgent: CreateAgent | undefined = undefined;\n+export const createAgent = () => {\n+  const agent = new BrowserModelsAgent({\n+    runtimes: [promptApiRuntime()],\n+  });\n+  agent.addMessage({\n+    id: crypto.randomUUID(),\n+    role: 'system',\n+    content: prompt,\n+  });\n+  return agent;\n+};\n+\n export const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+            },
+          ],
           body: 'In `src/hikeAgent.ts`, create a `BrowserModelsAgent` with the Prompt API runtime. Add the prewritten system prompt once with `addMessage()` and return the agent.',
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport type { BindBookingActions } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent = () => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [promptApiRuntime()],\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content: prompt,\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
@@ -83,6 +89,12 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Add WebLLM in a worker',
+          edits: [
+            {
+              path: 'src/hikeAgent.ts',
+              diff: "@@ -1,5 +1,6 @@\n import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\n import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\n+import { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\n import type { BindBookingActions } from './hikeModel';\n \n const prompt =\n@@ -7,7 +8,15 @@\n \n export const createAgent = () => {\n   const agent = new BrowserModelsAgent({\n-    runtimes: [promptApiRuntime()],\n+    runtimes: [\n+      promptApiRuntime(),\n+      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n+        worker: () =>\n+          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n+            type: 'module',\n+          }),\n+      }),\n+    ],\n   });\n   agent.addMessage({\n     id: crypto.randomUUID(),\n",
+            },
+          ],
           body: 'In `src/hikeAgent.ts`, add `webLlmRuntime()` after `promptApiRuntime()`. Pass a worker factory pointing to `src/web-llm.worker.ts`. That file starts the engine in a Web Worker, and WebGPU handles the model computation.',
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent = () => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content: prompt,\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
@@ -97,6 +109,12 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Connect the local AG-UI event stream',
+          edits: [
+            {
+              path: 'src/useBrowserAgent.ts',
+              diff: '@@ -17,5 +17,7 @@\n     };\n   }, [agent]);\n \n+  useEffect(() => agent.connectDevtools(), [agent]);\n+\n   return agent;\n }\n',
+            },
+          ],
           body: 'Back in Chrome, add this effect to `src/useBrowserAgent.ts`. It connects the agent to page messages and unsubscribes when the hook unmounts. The installed AG-UI / A2UI Inspector captures network streams. This effect publishes local events as page messages.',
           command: 'useEffect(() => agent.connectDevtools(), [agent]);',
           copyLabel: 'Copy the effect',
@@ -105,7 +123,7 @@ window.workshopPresenter = {
       files: [
         {
           path: 'src/hikeAgent.ts',
-          diff: "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent = () => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content: prompt,\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
+          diff: "@@ -1,7 +1,29 @@\n-import type { BindBookingActions, CreateAgent } from './hikeModel';\n+import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\n+import { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\n+import { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\n+import type { BindBookingActions } from './hikeModel';\n \n const prompt =\n   'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n \n-export const createAgent: CreateAgent | undefined = undefined;\n+export const createAgent = () => {\n+  const agent = new BrowserModelsAgent({\n+    runtimes: [\n+      promptApiRuntime(),\n+      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n+        worker: () =>\n+          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n+            type: 'module',\n+          }),\n+      }),\n+    ],\n+  });\n+  agent.addMessage({\n+    id: crypto.randomUUID(),\n+    role: 'system',\n+    content: prompt,\n+  });\n+  return agent;\n+};\n+\n export const bindBookingActions: BindBookingActions | undefined = undefined;\n",
           after:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent = () => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content: prompt,\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
           purpose: 'The agent keeps its conversation history across turns.',
@@ -157,6 +175,7 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Pass tools to createAgent',
+          edits: [{ path: 'src/hikeAgent.ts' }],
           body: 'In `src/hikeAgent.ts`, extend `createAgent` to accept a tool list and pass it to `localTools`. Add the short tool instruction to the system prompt.',
           command:
             "import { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';\nimport { promptApiRuntime } from '@soverius-ai/browser-models/prompt-api';\nimport { webLlmRuntime } from '@soverius-ai/browser-models/web-llm';\nimport type { BindBookingActions, CreateAgent } from './hikeModel';\n\nconst prompt =\n  'You are an assistant for booking hikes. We of the Scenic Valley Walk, which is easy and nice mountain views. The alternative is the Summit Ascent, which is challenging and requires hikers to be at least 18 years on the hike date.';\n\nexport const createAgent: CreateAgent = (tools = []) => {\n  const agent = new BrowserModelsAgent({\n    runtimes: [\n      promptApiRuntime(),\n      webLlmRuntime('Qwen3-0.6B-q4f16_1-MLC', {\n        worker: () =>\n          new Worker(new URL('./web-llm.worker.ts', import.meta.url), {\n            type: 'module',\n          }),\n      }),\n    ],\n    localTools: tools,\n    maxSteps: 3,\n  });\n  agent.addMessage({\n    id: crypto.randomUUID(),\n    role: 'system',\n    content:\n      prompt +\n      '\\nSave only booking fields explicitly provided in the latest user message. Omit unspecified fields and never pick a default route. Use YYYY-MM-DD for dates.',\n  });\n  return agent;\n};\n\nexport const bindBookingActions: BindBookingActions | undefined = undefined;\n",
@@ -226,6 +245,7 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Implement passport reading',
+          edits: [{ path: 'src/hikeAgent.ts' }],
           body: 'In `src/hikeAgent.ts`, create an image-capable Prompt API engine. In `readPassport()`, send the uploaded file and extraction prompt, collect the reply, and return parsed JSON.',
           promptIndex: 0,
           command:
@@ -235,6 +255,7 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Add the passport upload',
+          edits: [{ path: 'src/components/BookingFeatures.tsx' }],
           body: 'In `src/components/BookingFeatures.tsx`, import `PassportOptions` and render it with the chat and the form’s existing passport callback.',
           command:
             "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return <PassportOptions chat={chat} apply={applyPassportData} />;\n}\n",
@@ -302,6 +323,7 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Implement voice transcription',
+          edits: [{ path: 'src/hikeAgent.ts' }],
           body: 'In `src/hikeAgent.ts`, add an audio-capable Prompt API engine. Implement `loadVoice()` and `transcribe()` with an English transcription prompt. Return the spoken words as text.',
           promptIndex: 1,
           command:
@@ -311,6 +333,7 @@ window.workshopPresenter = {
         {
           label: 'CODE',
           title: 'Add the microphone controls',
+          edits: [{ path: 'src/components/BookingFeatures.tsx' }],
           body: 'In `src/components/BookingFeatures.tsx`, import `VoiceControls` and render it above the passport upload. Pass the same chat.',
           command:
             "import type { PassportFields } from '../types';\nimport type { BookingChat } from '../useBookingChat';\nimport { PassportOptions } from './PassportOptions';\nimport { VoiceControls } from './VoiceControls';\n\ninterface BookingFeaturesProps {\n  chat: BookingChat;\n  applyPassportData(fields: PassportFields): void;\n}\n\nexport function BookingFeatures({\n  chat,\n  applyPassportData,\n}: BookingFeaturesProps) {\n  return (\n    <>\n      <VoiceControls chat={chat} />\n      <PassportOptions chat={chat} apply={applyPassportData} />\n    </>\n  );\n}\n",
