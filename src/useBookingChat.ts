@@ -21,7 +21,7 @@ export function useBookingChat({
   chooseRoute,
 }: BookingChatOptions) {
   const [booking] = useState(() => createHikeModel({ applyFormUpdate }));
-  const agent = useBrowserAgent(() => createAgent([booking.updateHike]));
+  const agent = useBrowserAgent(createAgent);
   const [actions] = useState(() => bindActions?.());
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
