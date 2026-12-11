@@ -10,6 +10,7 @@ import { useForm } from 'react-hook-form';
 import { BookingAssistant } from './components/BookingAssistant';
 import { BookingFeatures } from './components/BookingFeatures';
 import { RegistrationForm } from './components/RegistrationForm';
+import { StarterChat } from './components/StarterChat';
 import type { BookingChatOptions } from './useBookingChat';
 
 const sampleCertificate = {
@@ -86,7 +87,7 @@ function hikeStatus(
 export function App({
   createAgent,
   bindActions,
-}: Pick<BookingChatOptions, 'createAgent' | 'bindActions'>) {
+}: Partial<Pick<BookingChatOptions, 'createAgent' | 'bindActions'>>) {
   const { getValues, handleSubmit, register, setValues, watch } =
     useForm<RegistrationFields>({
       defaultValues: {
@@ -206,19 +207,23 @@ export function App({
   return (
     <div className="layout">
       <div className="chat-column">
-        <BookingAssistant
-          createAgent={createAgent}
-          bindActions={bindActions}
-          applyFormUpdate={applyFormUpdate}
-          chooseRoute={(route) => update({ route })}
-        >
-          {(chat) => (
-            <BookingFeatures
-              chat={chat}
-              applyPassportData={applyPassportData}
-            />
-          )}
-        </BookingAssistant>
+        {createAgent ? (
+          <BookingAssistant
+            createAgent={createAgent}
+            bindActions={bindActions}
+            applyFormUpdate={applyFormUpdate}
+            chooseRoute={(route) => update({ route })}
+          >
+            {(chat) => (
+              <BookingFeatures
+                chat={chat}
+                applyPassportData={applyPassportData}
+              />
+            )}
+          </BookingAssistant>
+        ) : (
+          <StarterChat />
+        )}
       </div>
       <RegistrationForm
         route={form.route}
