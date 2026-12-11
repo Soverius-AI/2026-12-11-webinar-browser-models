@@ -1,16 +1,15 @@
-import type { BrowserModelsAgent } from '@soverius-ai/browser-models/agent';
 import { useEffect, useState } from 'react';
 import { createHikeModel } from './hikeModel';
 import type {
   BindBookingActions,
-  BookingContext,
+  CreateAgent,
   HikeModelOptions,
 } from './hikeModel';
 import type { Route } from './types';
 import { useBrowserAgent } from './useBrowserAgent';
 
 export interface BookingChatOptions extends HikeModelOptions {
-  createAgent(context: BookingContext): BrowserModelsAgent;
+  createAgent: CreateAgent;
   bindActions?: BindBookingActions;
   chooseRoute(route: Route): void;
 }
@@ -18,16 +17,12 @@ export interface BookingChatOptions extends HikeModelOptions {
 export function useBookingChat({
   createAgent,
   bindActions,
-  readState,
   applyFormUpdate,
   chooseRoute,
 }: BookingChatOptions) {
-  const [booking] = useState(() =>
-    createHikeModel({ readState, applyFormUpdate }),
-  );
-  const agent = useBrowserAgent(() => createAgent(booking.context));
-  const [actions] = useState(() => bindActions?.(booking.context));
-  const [model] = useState(() => booking.connect(agent, actions));
+  const [booking] = useState(() => createHikeModel({ applyFormUpdate }));
+  const agent = useBrowserAgent(() => createAgent([booking.updateHike]));
+  const [actions] = useState(() => bindActions?.());
   const [controller] = useState(() => new AbortController());
   const { signal } = controller;
 
@@ -38,17 +33,19 @@ export function useBookingChat({
   const disabled = busy || pending;
 
   useEffect(() => {
+    booking.registerWebMcpTool(signal);
     return () => {
       controller.abort();
       void actions?.unload?.().catch(() => {});
     };
-  }, [actions, controller]);
+  }, [actions, booking, controller, signal]);
 
   async function load() {
     setBusy(true);
     setStatus('Loading the on-device model…');
     try {
-      await model.prepareChat(signal);
+      const { ready } = await agent.prepare({ download: true, signal });
+      if (!ready) throw new Error('The chat model is unavailable.');
       setReady(true);
       setStatus('');
     } catch (error) {
@@ -62,7 +59,7 @@ export function useBookingChat({
     text: string,
     options?: { visible?: boolean; notification?: boolean },
   ) {
-    return model.sendMessage(text, signal, options);
+    return booking.sendMessage(agent, text, signal, options);
   }
 
   function sendText(text: string) {
@@ -91,7 +88,6 @@ export function useBookingChat({
     assistant: {
       agent,
       disabled,
-      hasTools: model.hasTools(),
       load,
       pending,
       ready,

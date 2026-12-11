@@ -10,9 +10,9 @@ Open `src/hikeAgent.ts`. Your system prompt is already in the file. The `createA
 
 ## 1. Implement basic chat
 
-Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BookingAssistant` owns the chat and passes the same session to any optional panels you add later. Click **Load chat model** to prepare the agent.
+Implement `createAgent` using `BrowserModelsAgent` and `promptApiRuntime()`. Add the prewritten system prompt with `agent.addMessage()`, then return the instance. `BasicChat` keeps the instance mounted through `useBrowserAgent`. Click **Load chat model** to prepare the agent.
 
-Show the composer in `src/assistant.tsx` and the two agent calls in `src/hikeModel.ts`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
+Show the composer in `src/assistant.tsx` and the two agent calls in `src/components/BasicChat.tsx`: `agent.addMessage()` and `agent.runAgent()`. Ask **Which hike is easier? Compare them in one sentence.** Follow up with **What views would I see on that one?** The same agent keeps both turns in its history, and the transcript reads from that history.
 
 ### Show it in Safari
 
@@ -24,9 +24,9 @@ Use desktop Chrome for the passport and transcription steps, which still use the
 
 Add `useEffect(() => agent.connectDevtools(), [agent])` inside `useBrowserAgent`. The effect subscribes to the agent and uses the returned cleanup function. The effect publishes local events as page messages. The installed Chrome inspector captures AG-UI network streams, so these page messages do not appear in that panel.
 
-## 2. Register the form tool
+## 2. Pass tools to the agent
 
-Use the supplied `updateHike` tool in `localTools`. Call `registerTool(updateHike, signal)` in `onChatLoaded()` to expose the tool through WebMCP when available. Add a short tool instruction to the system prompt. The app supplies the latest form state with the request.
+Extend `createAgent` to accept `tools` and pass them to `localTools`. Add the short tool instruction to the system prompt. Open [Booking app](/booking) from the desk sidebar and click **Load chat model**. The booking app passes in `update_hike` and exposes it through WebMCP on supported browsers. The tool returns the updated form state after a successful call.
 
 Say **My name is Alex Berger. I was born on June 15, 2009.** Show the saved fields and their brief highlights in the registration form.
 
@@ -56,4 +56,4 @@ Click **Listen** below the chat, then say **Which hike is easier?** Show the tra
 | Passport image processing | `presenter/03-image-processing`    |
 | Voice transcription       | `presenter/04-voice-transcription` |
 
-The plain Vite URL runs whichever checkpoint is checked out. To recover during the webinar, copy the full files from the relevant desk step.
+Use the plain Vite URL for the starter and Basic Chat. Use `/booking` from Tool Calling onward. To recover during the webinar, copy the full files from the relevant desk step.
