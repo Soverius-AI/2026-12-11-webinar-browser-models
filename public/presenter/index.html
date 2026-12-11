@@ -959,6 +959,24 @@
             ),
           );
         }
+        if (item.references?.length) {
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = 'Tool definition and wiring';
+          details.append(summary);
+          for (const { path, code } of item.references) {
+            const label = document.createElement('code');
+            label.className = 'path';
+            label.textContent = path;
+            const pre = document.createElement('pre');
+            pre.className = 'command';
+            pre.tabIndex = 0;
+            pre.setAttribute('aria-label', 'Existing code in ' + path);
+            pre.textContent = code;
+            details.append(label, pre);
+          }
+          actionBody.append(details);
+        }
 
         $('next-label').textContent = m.actions[action + 1]
           ? m.actions[action + 1].label + ' · ' + m.actions[action + 1].title
